@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2f8bff">
+<title>Wobble Tower</title>
+<style>
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url(data:font/woff2;base64,/*FONT*/) format('woff2');
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body {
+  background: #bfe6ff;
+  font: 600 16px/1.3 'Fredoka', ui-rounded, system-ui, sans-serif;
+  user-select: none; -webkit-user-select: none; touch-action: none;
+}
+canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#rotate {
+  display: none; position: fixed; inset: 0; z-index: 1000;
+  place-content: center; justify-items: center; gap: 20px; padding: 24px;
+  text-align: center; color: #fff; font: 700 28px/1.2 'Fredoka', sans-serif;
+  background: radial-gradient(ellipse at 50% 40%, #7cc8ff, #2f8bff 55%, #1462d0);
+}
+@media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid; } }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="rotate"><div>Turn your phone sideways</div></div>
+<script>
+/*JS*/
+</script>
+</body>
+</html>
