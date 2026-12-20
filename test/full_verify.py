@@ -71,24 +71,24 @@ with sync_playwright() as p:
     page.screenshot(path=os.path.join(SHOTS, 'desktop_challenges.png'))
     page.click('#btnChalBack')
 
-    # Verify Shop live try-on preview for locked items, purchases, SVG skin cards & persistence
+    # Verify Shop live try-on preview, Project Gel Blobs tab, bottom Buy bar & persistence
     page.evaluate('() => { __WT.game.save.coins = 500; writeSave(__WT.game.save); syncScreens(__WT.game); }')
     page.click('#btnShop')
     page.wait_for_timeout(150)
-    # Click locked Gummy theme -> first click previews it live without buying!
+    # Blobs tab opens first: click Chef -> previews live, click bottom golden Buy bar to purchase!
+    page.click('#shopGrid .shop-card[data-id="chef"]')
+    page.wait_for_timeout(100)
+    page.screenshot(path=os.path.join(SHOTS, 'desktop_shop_skins.png'))
+    page.click('#btnShopAction')
+    # Switch to Gel Themes tab: click locked Gummy -> live try-on preview without spending coins!
+    page.click('#tab-theme')
     page.click('#shopGrid .shop-card[data-id="gummy"]')
     prev_chk = page.evaluate('() => ({ previewTheme: __WT.game.preview.theme, savedTheme: __WT.game.save.theme, coins: __WT.game.save.coins })')
-    check(prev_chk['previewTheme'] == 'gummy' and prev_chk['savedTheme'] == 'jelly' and prev_chk['coins'] == 500, f'Locked Shop item activates live try-on preview: {prev_chk}')
+    check(prev_chk['previewTheme'] == 'gummy' and prev_chk['savedTheme'] == 'jelly' and prev_chk['coins'] == 465, f'Locked Shop item activates live try-on preview: {prev_chk}')
 
-    # Two clicks buys & equips Pudding (40c), Chef (35c), Sunset (55c)
+    # Two clicks buys & equips Pudding (40c) and Sunset (55c)
     page.click('#shopGrid .shop-card[data-id="pudding"]')
     page.click('#shopGrid .shop-card[data-id="pudding"]')
-    page.click('#tab-skin')
-    page.wait_for_timeout(120)
-    page.click('#shopGrid .shop-card[data-id="chef"]')
-    page.click('#shopGrid .shop-card[data-id="chef"]')
-    page.wait_for_timeout(120)
-    page.screenshot(path=os.path.join(SHOTS, 'desktop_shop_skins.png'))
     page.click('#tab-world')
     page.click('#shopGrid .shop-card[data-id="sunset"]')
     page.click('#shopGrid .shop-card[data-id="sunset"]')

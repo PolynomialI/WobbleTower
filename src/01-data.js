@@ -103,18 +103,18 @@ const SPECIALS = {
   balloon:  { id: 'balloon',  mass: 0.42, stiff: 0.24, areaStiff: 0.70, edgeStiff: 0.48, deformDamp: 7.5,  friction: 0.66, bounce: 0.14, gravScale: 0.46, swayBoost: 1.55 }
 };
 
-// 4 Dessert Themes (cosmetic only; quick early unlock at 40 coins!)
+// 4 Gel Themes (cosmetic only; authentic Project Gel translucent goo palettes; first unlock at 40 coins!)
 const THEMES = [
   {
     id: 'jelly',
-    name: 'Fruit Jelly',
+    name: 'Classic Gel',
     price: 0,
     style: 'jelly',
     colors: [
-      { base: '#ff4f8b', hi: '#ff9fc2', deep: '#c81c59', glow: '#ffc2d9' }, // Strawberry
-      { base: '#ffbc22', hi: '#ffe585', deep: '#cf7d00', glow: '#fff2b8' }, // Mango
-      { base: '#2fd47e', hi: '#8ef5be', deep: '#128c4e', glow: '#c2ffdf' }, // Lime
-      { base: '#2ea8ff', hi: '#92d8ff', deep: '#0c68c4', glow: '#c4ecff' }  // Blueberry
+      { base: '#18d2ff', hi: '#9cf6ff', deep: '#0d68d4', glow: '#8ef3ff' }, // Classic Cyan Gel
+      { base: '#ff4fa8', hi: '#ffb3dd', deep: '#ba1c6e', glow: '#ffd1ea' }, // Berry Pink Gel
+      { base: '#ffc21f', hi: '#fff19e', deep: '#cf7400', glow: '#fff6c2' }, // Sunny Gold Gel
+      { base: '#3fe0a0', hi: '#b3ffe0', deep: '#118f62', glow: '#c8ffea' }  // Mint Goo
     ]
   },
   {
@@ -126,8 +126,8 @@ const THEMES = [
     capHi: '#c46825',
     colors: [
       { base: '#ffd96a', hi: '#fff1b3', deep: '#c88c1e', glow: '#fff6d4' }, // Vanilla
-      { base: '#8dd66a', hi: '#c9f2b3', deep: '#4f9133', glow: '#e0fad0' }, // Matcha
-      { base: '#c58eff', hi: '#e6ccff', deep: '#7a45bd', glow: '#f1e3ff' }, // Taro
+      { base: '#7be04a', hi: '#c9f5b0', deep: '#2f9133', glow: '#d8ffb0' }, // Matcha
+      { base: '#b685ff', hi: '#e6ccff', deep: '#6a38c2', glow: '#efe0ff' }, // Taro
       { base: '#b0724c', hi: '#dbab8a', deep: '#6b3b1e', glow: '#ebd0bc' }  // Cocoa
     ]
   },
@@ -137,68 +137,68 @@ const THEMES = [
     price: 110,
     style: 'mochi',
     colors: [
-      { base: '#ff9bc0', hi: '#ffd4e5', deep: '#d6608f', glow: '#ffe8f1' }, // Sakura
-      { base: '#ffe07d', hi: '#fff3c4', deep: '#d4a32c', glow: '#fff8de' }, // Yuzu
-      { base: '#8fe09b', hi: '#ccf5d2', deep: '#4aa35a', glow: '#e3fae6' }, // Matcha
-      { base: '#b6a0ff', hi: '#dfd4ff', deep: '#755cc7', glow: '#efeaff' }  // Sesame
+      { base: '#ff8cc2', hi: '#ffd4e8', deep: '#c94f88', glow: '#ffe8f2' }, // Sakura
+      { base: '#ffe07d', hi: '#fff4c7', deep: '#d19b24', glow: '#fff9e0' }, // Yuzu
+      { base: '#7ee6a6', hi: '#ccf7dc', deep: '#359c5d', glow: '#e0fce9' }, // Melon
+      { base: '#b6a0ff', hi: '#e2d6ff', deep: '#6f54c4', glow: '#f0ebff' }  // Lavender
     ]
   },
   {
     id: 'gummy',
-    name: 'Sugar Gummy',
+    name: 'Prism Gummy',
     price: 220,
     style: 'gummy',
     colors: [
-      { base: '#ff2b60', hi: '#ff85a8', deep: '#b80b39', glow: '#ffbad0' }, // Cherry
-      { base: '#ff8119', hi: '#ffc180', deep: '#c24d00', glow: '#ffdec0' }, // Tangerine
-      { base: '#54e324', hi: '#adff8f', deep: '#249400', glow: '#d4ffc4' }, // Sour Apple
-      { base: '#12c8ff', hi: '#8ceaff', deep: '#007db3', glow: '#c4f4ff' }  // Blue Razz
+      { base: '#ff3b6b', hi: '#ff94b0', deep: '#b80f3c', glow: '#ffc7d6' }, // Ruby
+      { base: '#ff8a1f', hi: '#ffc98a', deep: '#c25000', glow: '#ffe0c0' }, // Sunset
+      { base: '#7be04a', hi: '#c8ff9e', deep: '#249412', glow: '#dcffc4' }, // Toxic Lime
+      { base: '#7b55f5', hi: '#c9b3ff', deep: '#4524b5', glow: '#e2d6ff' }  // Grape
     ]
   }
 ];
 
-// 6 Dropper Blob Skins (cosmetic only; first unlock at 35 coins!)
+// 6 Project Gel Hero Blob Skins (iconic translucent goo body + glowing accent fists + Fresnel rim!)
 const SKINS = [
-  { id: 'aqua',    name: 'Aqua Blob',   price: 0,   body: '#29c4ff', hi: '#a3ebff', deep: '#0c7ec9', hat: 'none' },
-  { id: 'chef',    name: 'Pastry Chef', price: 35,  body: '#ff6699', hi: '#ffb8d1', deep: '#c42b62', hat: 'chef' },
-  { id: 'crown',   name: 'Berry King',  price: 80,  body: '#9866ff', hi: '#d4bdff', deep: '#5c2cc4', hat: 'crown' },
-  { id: 'cat',     name: 'Mochi Cat',   price: 140, body: '#4be096', hi: '#a8f7ce', deep: '#1a9c5d', hat: 'cat' },
-  { id: 'astro',   name: 'Astro Gel',   price: 240, body: '#ffbf2b', hi: '#ffe79e', deep: '#c77d00', hat: 'astro' },
-  { id: 'rainbow', name: 'Prism Gel',   price: 380, body: '#ff6bc8', hi: '#ffffff', deep: '#458cff', hat: 'rainbow' }
+  { id: 'aqua',    name: 'Classic',     price: 0,   body: '#18d2ff', hi: '#9ef7ff', deep: '#0b68d4', accent: '#7b55f5', rim: '#8ef3ff', hat: 'none' },
+  { id: 'chef',    name: 'Bubble Chef', price: 35,  body: '#ff7ac8', hi: '#ffd3f0', deep: '#bf2e82', accent: '#9a4dff', rim: '#ffd3f0', hat: 'chef' },
+  { id: 'crown',   name: 'Grape King',  price: 80,  body: '#9c6bff', hi: '#e0ccff', deep: '#552bc4', accent: '#ff5fb8', rim: '#e0ccff', hat: 'crown' },
+  { id: 'cat',     name: 'Mint Cat',    price: 140, body: '#3ef0b8', hi: '#c8fff0', deep: '#128f78', accent: '#1a8cff', rim: '#c8fff0', hat: 'cat' },
+  { id: 'astro',   name: 'Sunny Astro', price: 240, body: '#ffd23a', hi: '#fff3b0', deep: '#c87a06', accent: '#ff8a1f', rim: '#fff3b0', hat: 'astro' },
+  { id: 'rainbow', name: 'Prism Gel',   price: 380, body: '#ff5fb8', hi: '#ffffff', deep: '#4ad8ff', accent: '#ffd23a', rim: '#ffffff', hat: 'rainbow' }
 ];
 
-// 4 Height-Evolving Worlds (each shifts Kitchen Counter -> Clouds -> Space with altitude!)
+// 4 Height-Evolving Worlds (each shifts Plaza/Kitchen -> Clouds -> Space with altitude!)
 const WORLDS = [
   {
     id: 'classic',
-    name: 'Sunny Kitchen',
+    name: 'Gel Sky',
     price: 0,
-    kitchenTop: '#dff3ff', kitchenBot: '#fff3e2', counter: '#f5d8b8', tile: 'rgba(130, 185, 235, 0.22)',
-    cloudTop: '#4aa8ff', cloudBot: '#bce7ff', cloudTint: 'rgba(255,255,255,0.88)',
-    spaceTop: '#08132e', spaceBot: '#1b2c63', starTint: '#fff7d6', nebula: 'rgba(90, 175, 255, 0.20)'
+    kitchenTop: '#2f8bff', kitchenBot: '#8bd6ff', counter: '#58b3ff', tile: 'rgba(255, 255, 255, 0.16)',
+    cloudTop: '#1d7ff0', cloudBot: '#94dbff', cloudTint: 'rgba(255,255,255,0.92)',
+    spaceTop: '#081538', spaceBot: '#1b3175', starTint: '#fff7d6', nebula: 'rgba(90, 175, 255, 0.24)'
   },
   {
     id: 'sunset',
     name: 'Sunset Bakery',
     price: 55,
-    kitchenTop: '#ffe3c4', kitchenBot: '#fff1d9', counter: '#e6b08a', tile: 'rgba(225, 135, 95, 0.20)',
-    cloudTop: '#ff7e79', cloudBot: '#ffd29d', cloudTint: 'rgba(255, 240, 224, 0.85)',
+    kitchenTop: '#ff9666', kitchenBot: '#ffe4bd', counter: '#e6a67c', tile: 'rgba(255, 245, 230, 0.22)',
+    cloudTop: '#ff6e7f', cloudBot: '#ffd29d', cloudTint: 'rgba(255, 242, 228, 0.88)',
     spaceTop: '#160d2e', spaceBot: '#471e52', starTint: '#ffe3c4', nebula: 'rgba(255, 110, 175, 0.24)'
   },
   {
     id: 'midnight',
-    name: 'Midnight Cafe',
+    name: 'Midnight Plaza',
     price: 150,
-    kitchenTop: '#24345c', kitchenBot: '#394f80', counter: '#4e3f6e', tile: 'rgba(130, 190, 255, 0.14)',
-    cloudTop: '#1a366b', cloudBot: '#3b6ca8', cloudTint: 'rgba(195, 225, 255, 0.45)',
-    spaceTop: '#040817', spaceBot: '#0f1c42', starTint: '#9ef2ff', nebula: 'rgba(65, 235, 200, 0.22)'
+    kitchenTop: '#182b5c', kitchenBot: '#2f4e8f', counter: '#3e3a6e', tile: 'rgba(130, 195, 255, 0.16)',
+    cloudTop: '#122c66', cloudBot: '#3362a6', cloudTint: 'rgba(195, 225, 255, 0.50)',
+    spaceTop: '#040817', spaceBot: '#0f1c42', starTint: '#9ef2ff', nebula: 'rgba(65, 235, 200, 0.24)'
   },
   {
     id: 'candy',
     name: 'Candy Cosmos',
     price: 280,
-    kitchenTop: '#ffe0f2', kitchenBot: '#e8f9ff', counter: '#ffbde0', tile: 'rgba(255, 130, 195, 0.20)',
-    cloudTop: '#a27bff', cloudBot: '#ffc2e6', cloudTint: 'rgba(255, 250, 255, 0.88)',
+    kitchenTop: '#b88aff', kitchenBot: '#ffd6ef', counter: '#f59ed4', tile: 'rgba(255, 255, 255, 0.22)',
+    cloudTop: '#8e6bff', cloudBot: '#ffc2e6', cloudTint: 'rgba(255, 250, 255, 0.90)',
     spaceTop: '#1c0b3b', spaceBot: '#461a73', starTint: '#ffd4f5', nebula: 'rgba(255, 150, 240, 0.28)'
   }
 ];

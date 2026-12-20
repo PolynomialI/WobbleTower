@@ -40,8 +40,8 @@ function updateMuteButtons(save) {
   if ($('btnHudMute')) $('btnHudMute').textContent = glyph;
   if ($('btnPauseSfx')) $('btnPauseSfx').textContent = save.sfx ? 'SFX: ON' : 'SFX: OFF';
   if ($('btnPauseMusic')) $('btnPauseMusic').textContent = save.music ? 'Music: ON' : 'Music: OFF';
-  if ($('btnSetSfx')) $('btnSetSfx').textContent = save.sfx ? 'ON' : 'OFF';
-  if ($('btnSetMusic')) $('btnSetMusic').textContent = save.music ? 'ON' : 'OFF';
+  if ($('btnSetSfx')) $('btnSetSfx').setAttribute('aria-checked', save.sfx ? 'true' : 'false');
+  if ($('btnSetMusic')) $('btnSetMusic').setAttribute('aria-checked', save.music ? 'true' : 'false');
 }
 
 function toggleGlobalMute(game) {
@@ -70,7 +70,7 @@ function syncScreens(game) {
 
   // Home badges
   if ($('homeCoins')) $('homeCoins').textContent = String(game.save.coins);
-  if ($('homeBest')) $('homeBest').textContent = game.save.bestEndlessM > 0 ? `🏆 ${game.save.bestEndlessM}m` : 'Endless';
+  if ($('homeBest')) $('homeBest').textContent = game.save.bestEndlessM > 0 ? `${game.save.bestEndlessM}m` : '0.0m';
   if ($('homeStars')) $('homeStars').textContent = `★ ${getTotalStars(game.save)}/${CHALLENGES.length * 3}`;
   if ($('shopDot')) $('shopDot').hidden = !hasAffordableUnlock(game.save);
   updateMuteButtons(game.save);
@@ -180,23 +180,27 @@ function renderChallengesGrid(game) {
 
 function makeSkinSvg(skin) {
   const fill = skin.hat === 'rainbow' ? 'url(#prismG)' : skin.body;
+  const accent = skin.accent || '#7b55f5';
+  const rim = skin.rim || '#8ef3ff';
   let hatSvg = '';
   if (skin.hat === 'chef') {
-    hatSvg = '<circle cx="24" cy="14" r="6" fill="#fff"/><circle cx="32" cy="11" r="7" fill="#fff"/><circle cx="40" cy="14" r="6" fill="#fff"/><rect x="21" y="16" width="22" height="6" rx="2" fill="#fff" stroke="#cfe0f5" stroke-width="1.4"/>';
+    hatSvg = '<circle cx="24" cy="11" r="5" fill="#fff"/><circle cx="32" cy="8" r="6" fill="#fff"/><circle cx="40" cy="11" r="5" fill="#fff"/><rect x="22" y="13" width="20" height="5" rx="2" fill="#fff" stroke="#cfe0f5" stroke-width="1.2"/>';
   } else if (skin.hat === 'crown') {
-    hatSvg = '<polygon points="22,22 20,10 27,16 32,7 37,16 44,10 42,22" fill="#ffc824" stroke="#b86c00" stroke-width="1.6" stroke-linejoin="round"/>';
+    hatSvg = '<polygon points="23,18 21,8 27,13 32,5 37,13 43,8 41,18" fill="#ffc21f" stroke="#b86c00" stroke-width="1.5" stroke-linejoin="round"/><circle cx="32" cy="14" r="2" fill="#ff4fa8"/>';
   } else if (skin.hat === 'cat') {
-    hatSvg = `<polygon points="18,24 14,10 26,18" fill="${skin.body}" stroke="#fff" stroke-width="2"/><polygon points="46,24 50,10 38,18" fill="${skin.body}" stroke="#fff" stroke-width="2"/>`;
+    hatSvg = `<polygon points="22,20 18,8 28,15" fill="${skin.body}" stroke="${rim}" stroke-width="1.6"/><polygon points="42,20 46,8 36,15" fill="${skin.body}" stroke="${rim}" stroke-width="1.6"/>`;
   } else if (skin.hat === 'astro') {
-    hatSvg = '<circle cx="32" cy="36" r="22" fill="rgba(215,245,255,0.22)" stroke="#c8f2ff" stroke-width="2.4"/><line x1="32" y1="14" x2="32" y2="7" stroke="#ffe066" stroke-width="2.2"/><circle cx="32" cy="6" r="3" fill="#ff5e8a"/>';
+    hatSvg = '<circle cx="32" cy="24" r="14" fill="rgba(215,245,255,0.22)" stroke="#c8f2ff" stroke-width="2"/><line x1="32" y1="10" x2="32" y2="5" stroke="#ffe066" stroke-width="2"/><circle cx="32" cy="4" r="2.6" fill="#ff4fa8"/>';
   } else if (skin.hat === 'rainbow') {
-    hatSvg = '<defs><linearGradient id="prismG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff5c93"/><stop offset="50%" stop-color="#ffd43b"/><stop offset="100%" stop-color="#3ba8ff"/></linearGradient></defs>';
+    hatSvg = '<defs><linearGradient id="prismG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff5fb8"/><stop offset="50%" stop-color="#ffd23a"/><stop offset="100%" stop-color="#18d2ff"/></linearGradient></defs>';
   }
-  return `<svg class="skin-svg" viewBox="0 0 64 56" xmlns="http://www.w3.org/2000/svg">${hatSvg}<ellipse cx="32" cy="36" rx="18" ry="14" fill="${fill}" stroke="#fff" stroke-width="2.5"/><ellipse cx="25" cy="29" rx="5.5" ry="2.5" transform="rotate(-18 25 29)" fill="rgba(255,255,255,0.65)"/><circle cx="26" cy="36" r="3.1" fill="#14325c"/><circle cx="38" cy="36" r="3.1" fill="#14325c"/><circle cx="25" cy="35" r="1.1" fill="#fff"/><circle cx="37" cy="35" r="1.1" fill="#fff"/><path d="M29 41 Q32 44 35 41" fill="none" stroke="#14325c" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  return `<svg class="skin-svg" viewBox="0 0 64 60" xmlns="http://www.w3.org/2000/svg">${hatSvg}<path d="M17 32 L11 38" stroke="${fill}" stroke-width="6.5" stroke-linecap="round"/><path d="M47 32 L53 38" stroke="${fill}" stroke-width="6.5" stroke-linecap="round"/><circle cx="10" cy="40" r="6.4" fill="${accent}" stroke="${rim}" stroke-width="1.2"/><circle cx="54" cy="40" r="6.4" fill="${accent}" stroke="${rim}" stroke-width="1.2"/><circle cx="8.4" cy="38" r="1.9" fill="rgba(255,255,255,0.75)"/><circle cx="52.4" cy="38" r="1.9" fill="rgba(255,255,255,0.75)"/><path d="M32 14 C23 14 21 21 21 27 C18 31 19 42 24 45 L24 53 C24 56 29 56 29 53 L29 46 L35 46 L35 53 C35 56 40 56 40 53 L40 45 C45 42 46 31 43 27 C43 21 41 14 32 14 Z" fill="${fill}" stroke="${rim}" stroke-width="2"/><ellipse cx="27" cy="19" rx="4.2" ry="2" transform="rotate(-20 27 19)" fill="rgba(255,255,255,0.72)"/><ellipse cx="27.5" cy="24.5" rx="2.3" ry="3.5" fill="#1c1626"/><ellipse cx="36.5" cy="24.5" rx="2.3" ry="3.5" fill="#1c1626"/><circle cx="26.7" cy="23.2" r="1" fill="#fff"/><circle cx="35.7" cy="23.2" r="1" fill="#fff"/><path d="M29.2 30 Q32 32.6 34.8 30" fill="none" stroke="#1c1626" stroke-width="1.7" stroke-linecap="round"/></svg>`;
 }
 
 function renderShopScreen(game) {
   if ($('shopCoins')) $('shopCoins').textContent = String(game.save.coins);
+  const titles = { skin: 'Choose your blob', theme: 'Gel Themes', world: 'Choose a World' };
+  if ($('shopTitle')) $('shopTitle').textContent = titles[UI.shopTab] || 'Shop';
   for (const tab of ['theme', 'skin', 'world']) {
     const b = $('tab-' + tab);
     if (b) b.classList.toggle('active', UI.shopTab === tab);
@@ -215,14 +219,19 @@ function renderShopScreen(game) {
     list = WORLDS; unlocked = game.save.unlockedWorlds; equipped = game.save.world;
   }
 
+  const activePreviewId = game.preview[UI.shopTab];
   for (const item of list) {
     const isOwned = unlocked.includes(item.id);
     const isEq = equipped === item.id;
-    const isPrev = !isOwned && game.preview[UI.shopTab] === item.id;
+    const isPrev = !isOwned && activePreviewId === item.id;
     const canBuy = !isOwned && game.save.coins >= item.price;
 
     const card = document.createElement('button');
-    card.className = 'shop-card' + (isEq ? ' equipped' : '') + (isPrev ? ' previewing' : '') + (!isOwned && !canBuy ? ' unaffordable' : '');
+    card.className = 'shop-card'
+      + (isEq ? ' equipped' : '')
+      + (isEq && !activePreviewId ? ' sel-active' : '')
+      + (isPrev ? ' previewing' : '')
+      + (!isOwned && !canBuy ? ' unaffordable' : '');
     card.dataset.id = item.id;
 
     let swatchHtml = '';
@@ -235,20 +244,16 @@ function renderShopScreen(game) {
     }
 
     const actionHtml = isEq
-      ? `<span class="shop-tag eq">✓ On</span>`
+      ? `<span class="shop-tag eq">Equipped</span>`
       : isOwned
         ? `<span class="shop-tag own">Use</span>`
-        : isPrev && canBuy
-          ? `<span class="shop-tag eq">Buy <i class="coin sm"></i>${item.price}</span>`
-          : isPrev
-            ? `<span class="shop-tag own">Preview</span>`
-            : `<span class="shop-tag price"><i class="coin sm"></i>${item.price}</span>`;
+        : `<span class="shop-tag price"><i class="coin sm"></i>${item.price}</span>`;
 
     card.innerHTML = `${swatchHtml}<span class="shop-nm">${item.name}</span>${actionHtml}`;
     card.onclick = () => {
       AUDIO.unlock();
       if (!isOwned && !isPrev) {
-        // First click on any locked cosmetic shows a LIVE try-on preview on the tower!
+        // Click 1 on any locked item previews it LIVE on the Hero Blob & tower!
         game.preview[UI.shopTab] = item.id;
         AUDIO.play('click');
         renderShopScreen(game);
@@ -265,6 +270,37 @@ function renderShopScreen(game) {
       }
     };
     grid.appendChild(card);
+  }
+
+  // Bottom Project Gel action button (mirrors pg_blobs.png's Equipped / Buy bar!)
+  const actBtn = $('btnShopAction');
+  if (actBtn) {
+    const selItem = list.find(it => it.id === activePreviewId);
+    if (!selItem) {
+      actBtn.textContent = 'Equipped';
+      actBtn.className = 'jelly';
+      actBtn.disabled = true;
+      actBtn.onclick = null;
+    } else if (game.save.coins >= selItem.price) {
+      actBtn.innerHTML = `Buy <i class="coin sm"></i> ${selItem.price}`;
+      actBtn.className = 'jelly gold';
+      actBtn.disabled = false;
+      actBtn.onclick = () => {
+        AUDIO.unlock();
+        const res = buyOrEquipCosmetic(game.save, UI.shopTab, selItem.id);
+        if (res.ok) {
+          game.preview[UI.shopTab] = null;
+          AUDIO.play('buy');
+          renderShopScreen(game);
+          if ($('homeCoins')) $('homeCoins').textContent = String(game.save.coins);
+        }
+      };
+    } else {
+      actBtn.innerHTML = `Need <i class="coin sm"></i> ${selItem.price}`;
+      actBtn.className = 'jelly';
+      actBtn.disabled = true;
+      actBtn.onclick = null;
+    }
   }
 }
 
@@ -343,8 +379,25 @@ function bindUi(game) {
   };
   $('btnShop').onclick = () => {
     AUDIO.unlock(); AUDIO.play('click');
-    UI.subScreen = 'shop'; syncScreens(game);
+    UI.shopTab = 'skin'; UI.subScreen = 'shop'; syncScreens(game);
   };
+  if ($('btnHomeThemes')) $('btnHomeThemes').onclick = () => {
+    AUDIO.unlock(); AUDIO.play('click');
+    UI.shopTab = 'theme'; UI.subScreen = 'shop'; syncScreens(game);
+  };
+  if ($('btnHomeWorlds')) $('btnHomeWorlds').onclick = () => {
+    AUDIO.unlock(); AUDIO.play('click');
+    UI.shopTab = 'world'; UI.subScreen = 'shop'; syncScreens(game);
+  };
+  // Signature Project Gel white expanding ring ripple on tap/click
+  window.addEventListener('pointerdown', e => {
+    const fx = document.createElement('i');
+    fx.className = 'tapfx';
+    fx.style.left = e.clientX + 'px';
+    fx.style.top = e.clientY + 'px';
+    document.body.appendChild(fx);
+    setTimeout(() => fx.remove(), 480);
+  }, { passive: true });
   $('btnSettings').onclick = () => {
     AUDIO.unlock(); AUDIO.play('click');
     UI.resetArm = false;

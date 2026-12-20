@@ -14,33 +14,37 @@
   font-display: swap;
   src: url(data:font/woff2;base64,/*FONT*/) format('woff2');
 }
+/* Project Gel Blob Anthology design tokens (shared with projectgel/src/index.html) */
 :root {
   --sky: #2f8bff;
+  --sky-hi: #6fd0ff;
   --sky-deep: #1468d8;
   --sky-shadow: #0b4fa8;
   --ink: #17498f;
-  --ink-dim: #5c7fb0;
+  --ink-dim: #5a7fb3;
   --card: #ffffff;
   --card-2: #eef6ff;
   --card-edge: #cfe3fb;
+  --cyan: #18d2ff;
+  --cyan-hi: #8ef3ff;
+  --violet: #7b55f5;
   --pink: #ff4fa8;
-  --pink-deep: #c92178;
   --gold: #ffc21f;
-  --gold-deep: #d68508;
-  --mint: #2fd47e;
-  --mint-deep: #149654;
-  --violet: #7c56f5;
-  --violet-deep: #5331c7;
+  --gold-deep: #e08e0b;
   --red: #ff4d5a;
-  --font: 'Fredoka', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  --mint: #3fe0a0;
+  --orange: #ff8a3d;
+  --text: #ffffff;
+  --font: 'Fredoka', 'Nunito', ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, sans-serif;
+  color-scheme: light;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
 body {
-  background: #bfe6ff;
-  color: #fff;
-  font: 600 16px/1.25 var(--font);
+  background: linear-gradient(180deg, #1d7ff0, #4aa8ff);
+  color: var(--text);
+  font: 600 17px/1.3 var(--font);
   user-select: none; -webkit-user-select: none; touch-action: none;
   -webkit-touch-callout: none;
 }
@@ -52,318 +56,400 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #ui { position: fixed; inset: 0; pointer-events: none; --vw: 1vw; --vh: 1vh; }
 .screen {
   position: absolute; inset: 0; pointer-events: none;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 18px calc(14px + env(safe-area-inset-bottom, 0px));
 }
 .screen > * { pointer-events: auto; }
-button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
-button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-
-/* Bubbly Blob Anthology typography & glossy jelly buttons */
-.game-title {
-  margin: 0;
-  font-size: clamp(46px, calc(var(--vw) * 5.8), 68px);
-  font-weight: 700; line-height: 0.94; letter-spacing: 0.01em;
-  color: #2c92ff;
-  -webkit-text-stroke: 8px #fff; paint-order: stroke fill;
-  text-shadow: 0 6px 0 rgba(16, 72, 152, 0.32);
-  animation: titleBob 2.8s ease-in-out infinite;
+button {
+  font: inherit; color: inherit; border: 0; background: none; cursor: pointer;
+  transition: translate .25s cubic-bezier(.2, .9, .3, 1.25);
 }
-.game-title span { display: block; color: #ff5b99; }
-@keyframes titleBob { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-3px) scale(1.02, 0.98); } }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* Signature Project Gel interaction: buttons slide left on hover via CSS translate */
+@media (hover: hover) { button:not(:disabled):hover { translate: -6px 0; } }
 
+/* Project Gel bubbly outlined titles & headers */
+.outline, .title, .home-title {
+  -webkit-text-stroke: 7px #fff; paint-order: stroke fill;
+  text-shadow: 0 5px 0 rgba(11, 79, 168, 0.36);
+}
+.title {
+  font-size: clamp(34px, calc(var(--vw) * 4.5), 52px); font-weight: 700; line-height: 1;
+  text-align: center; margin: 0; color: var(--sky); letter-spacing: 0.01em;
+}
+.home-title {
+  margin: 0; text-align: center;
+  font-size: clamp(46px, calc(var(--vh) * 9.6), 82px);
+  font-weight: 700; line-height: 0.94; letter-spacing: 0.01em;
+  color: var(--sky); -webkit-text-stroke: 8px #fff;
+}
+.home-sub {
+  display: block; margin-top: 6px;
+  font-size: 0.33em; letter-spacing: 0.09em; text-transform: uppercase;
+  color: var(--orange); -webkit-text-stroke: 5px #fff; paint-order: stroke fill;
+}
+
+/* Exact Project Gel jelly buttons */
 .jelly {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 50px; padding: 10px 20px 14px; border-radius: 18px;
-  font-size: 20px; font-weight: 700; color: #fff; letter-spacing: 0.02em;
-  text-shadow: 0 2px 0 rgba(11, 79, 168, 0.52);
-  background: linear-gradient(180deg, #7ad8ff 0%, #2caeff 52%, #1a91f0 100%);
-  box-shadow: inset 0 -5px 0 #1272cc, inset 0 2px 0 rgba(255,255,255,.65), 0 4px 0 var(--sky-shadow), 0 8px 18px rgba(0,40,110,.24);
-  transition: transform 0.16s cubic-bezier(.3, 1.8, .5, 1), filter 0.12s;
+  min-height: 48px; padding: 10px 22px 14px; border-radius: 18px;
+  font-size: 20px; font-weight: 700; letter-spacing: 0.02em; color: #fff;
+  text-shadow: 0 2px 0 rgba(11, 79, 168, 0.55);
+  background: linear-gradient(180deg, #7fdcff 0%, #2eb0ff 50%, #1d94f2 100%);
+  box-shadow: inset 0 -6px 0 #1478d6, inset 0 2px 0 rgba(255,255,255,.6), 0 5px 0 var(--sky-shadow), 0 10px 20px rgba(0,40,110,.3);
+  transition: transform 0.22s cubic-bezier(.3, 1.8, .5, 1), filter 0.15s, translate 0.25s cubic-bezier(.2, .9, .3, 1.25);
 }
-.jelly:hover:not(:disabled) { filter: brightness(1.05); transform: translateY(-2px); }
-.jelly:active:not(:disabled) { transform: scale(1.03, 0.93) translateY(2px); }
-.jelly:disabled { opacity: 0.55; cursor: default; }
-
-.jelly.big { min-height: 68px; font-size: 28px; border-radius: 22px; padding: 12px 26px 16px; }
-.jelly.mint {
-  text-shadow: 0 2px 0 rgba(12, 110, 62, 0.55);
-  background: linear-gradient(180deg, #7df2b4 0%, var(--mint) 55%, #1ebd6b 100%);
-  box-shadow: inset 0 -5px 0 var(--mint-deep), inset 0 2px 0 rgba(255,255,255,.6), 0 4px 0 #0e6f3d, 0 8px 18px rgba(0,60,40,.24);
-}
+.jelly:active:not(:disabled) { transform: scale(1.04, 0.92) translateY(3px); transition-duration: 0.06s; }
+.jelly:disabled { filter: grayscale(0.8) brightness(0.92); opacity: 0.85; cursor: default; }
+.jelly.big { min-height: 76px; font-size: 36px; border-radius: 24px; padding: 10px 26px 16px; letter-spacing: 0.04em; }
 .jelly.gold {
-  text-shadow: 0 2px 0 rgba(170, 90, 0, 0.55);
-  background: linear-gradient(180deg, #ffeb85 0%, var(--gold) 55%, #ffab0f 100%);
-  box-shadow: inset 0 -5px 0 var(--gold-deep), inset 0 2px 0 rgba(255,255,255,.65), 0 4px 0 #9e5a04, 0 8px 18px rgba(80,45,0,.22);
+  text-shadow: 0 2px 0 rgba(190, 100, 0, 0.6);
+  background: linear-gradient(180deg, #ffec8a 0%, var(--gold) 52%, #ffae0f 100%);
+  box-shadow: inset 0 -6px 0 var(--gold-deep), inset 0 2px 0 rgba(255,255,255,.65), 0 5px 0 #a86006, 0 10px 20px rgba(0,40,110,.3);
 }
 .jelly.violet {
-  text-shadow: 0 2px 0 rgba(60, 30, 150, 0.55);
-  background: linear-gradient(180deg, #c1aaff 0%, var(--violet) 55%, #6740e3 100%);
-  box-shadow: inset 0 -5px 0 var(--violet-deep), inset 0 2px 0 rgba(255,255,255,.5), 0 4px 0 #391e94, 0 8px 18px rgba(40,20,110,.24);
-}
-.jelly.reward {
-  /* Poki rule: rewarded button is pink (never green) and marked with 🎬 */
-  text-shadow: 0 2px 0 rgba(155, 16, 86, 0.55);
-  background: linear-gradient(180deg, #ff9cd0 0%, var(--pink) 55%, #ec2f8e 100%);
-  box-shadow: inset 0 -5px 0 var(--pink-deep), inset 0 2px 0 rgba(255,255,255,.6), 0 4px 0 #8f1252, 0 8px 18px rgba(100,15,60,.25);
-}
-.jelly.ghost {
-  color: var(--ink); text-shadow: none;
-  background: #ffffff;
-  box-shadow: inset 0 -4px 0 #d5e7fc, 0 4px 0 #8fbcef, 0 8px 16px rgba(0,40,110,.16);
+  text-shadow: 0 2px 0 rgba(60, 30, 160, 0.6);
+  background: linear-gradient(180deg, #c3adff 0%, var(--violet) 52%, #6a45e6 100%);
+  box-shadow: inset 0 -6px 0 #5a38d0, inset 0 2px 0 rgba(255,255,255,.45), 0 5px 0 #3d2596, 0 10px 20px rgba(0,40,110,.3);
 }
 .jelly.danger {
-  text-shadow: 0 2px 0 rgba(145, 20, 30, 0.55);
-  background: linear-gradient(180deg, #ff9aa2, var(--red) 55%, #e32c3b);
-  box-shadow: inset 0 -5px 0 #b81b28, 0 4px 0 #7d1019;
+  text-shadow: 0 2px 0 rgba(150, 20, 30, 0.55);
+  background: linear-gradient(180deg, #ff9aa2, var(--red) 55%, #e8323f);
+  box-shadow: inset 0 -6px 0 #c01f2c, inset 0 2px 0 rgba(255,255,255,.45), 0 5px 0 #84131c, 0 10px 20px rgba(0,40,110,.26);
 }
-
-.panel {
-  border-radius: 24px; color: var(--ink); background: rgba(255,255,255,0.96);
-  box-shadow: 0 6px 0 #a9cdf5, 0 14px 30px rgba(14, 48, 108, 0.24);
-  padding: 18px 20px;
+.jelly.ghost {
+  color: var(--ink); text-shadow: none; background: #fff;
+  box-shadow: inset 0 -5px 0 #d6e8fd, 0 4px 0 #8fbcef, 0 8px 16px rgba(0,40,110,.2);
 }
+.jelly.reward {
+  /* Poki rule: pink rewarded button marked with 🎬, never green */
+  text-shadow: 0 2px 0 rgba(150, 20, 90, 0.55);
+  background: linear-gradient(180deg, #ffb3dc 0%, var(--pink) 52%, #e8338e 100%);
+  box-shadow: inset 0 -6px 0 #c41f74, inset 0 2px 0 rgba(255,255,255,.45), 0 5px 0 #8a1050, 0 10px 20px rgba(0,40,110,.3);
+}
+#btnPlay:not(:disabled) { animation: breathe 2.8s ease-in-out infinite; }
+@keyframes breathe { 50% { filter: brightness(1.07) saturate(1.06); } }
 
+/* Project Gel pills, chunky 3D coins, icon buttons & floating white panels */
 .pill {
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 6px 14px 6px 7px; border-radius: 999px;
-  color: var(--ink); background: rgba(255,255,255,0.95);
-  box-shadow: 0 3px 0 #9cc6f5, 0 6px 14px rgba(0,40,110,.16);
-  font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 16px 5px 6px; border-radius: 999px;
+  color: var(--ink); background: #fff;
+  box-shadow: 0 3px 0 #9cc6f5, 0 6px 14px rgba(0,40,110,.2);
+  font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums;
 }
 .coin {
-  display: inline-block; width: 22px; height: 22px; border-radius: 50%; flex: none;
-  background: radial-gradient(circle at 35% 32%, #fff8cf, #ffc93a 55%, #d68a0a);
-  box-shadow: inset 0 -2px 0 rgba(150,85,0,0.45);
+  display: inline-block; width: 26px; height: 26px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 35% 32%, #fff6cc, #ffc93a 55%, #d98f0c);
+  box-shadow: inset 0 -2px 0 rgba(150, 90, 0, 0.45);
 }
-.coin.sm { width: 16px; height: 16px; }
+.coin.sm { width: 17px; height: 17px; }
 .icon-btn {
-  width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
-  font-size: 20px; color: #fff;
-  background: linear-gradient(180deg, #74cdff, var(--sky));
-  box-shadow: inset 0 -4px 0 var(--sky-deep), inset 0 2px 0 rgba(255,255,255,.55), 0 3px 0 var(--sky-shadow);
+  width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center;
+  background: linear-gradient(180deg, #6fcbff, var(--sky));
+  box-shadow: inset 0 -4px 0 var(--sky-deep), inset 0 2px 0 rgba(255,255,255,.5), 0 3px 0 var(--sky-shadow);
+  transition: transform 0.16s, translate 0.25s cubic-bezier(.2, .9, .3, 1.25);
 }
-.icon-btn:active { transform: scale(0.93); }
+.icon-btn:active { transform: scale(0.94); }
+.icon-btn svg { width: 24px; height: 24px; }
+.gearbtn {
+  width: 44px; height: 44px; background: none; box-shadow: none;
+  filter: drop-shadow(0 2px 0 rgba(11,79,168,.38));
+}
+.gearbtn svg { width: 82%; height: 82%; }
+.panel {
+  border-radius: 22px; color: var(--ink); background: var(--card);
+  box-shadow: 0 5px 0 #a9cdf5, 0 12px 26px rgba(0, 40, 110, 0.25);
+  padding: 16px 18px;
+}
 
-/* HOME SCREEN: right-hand menu over live swaying tower on left */
+/* HOME SCREEN: open sky-blue stage on left (title + live Hero Blob tower + bottom best card),
+   floating Project Gel button column on right (NO boxy outer card!) */
 #scrHome {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
-  grid-template-rows: auto 1fr;
-  align-items: center;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) clamp(290px, calc(var(--vw) * 33), 400px);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "top top" "title menu" "stage menu" "pick menu";
+  column-gap: clamp(16px, calc(var(--vw) * 3), 38px);
+  row-gap: 6px;
+  padding-inline: max(calc(var(--vw) * 2.5), 16px);
 }
-.home-top { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
-.home-top-left, .home-top-right { display: flex; align-items: center; gap: 10px; }
-.home-card {
-  grid-column: 2; grid-row: 2;
-  display: grid; gap: 12px; align-self: center;
-  padding: 20px 22px;
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 7px 0 #a8ccf5, 0 18px 36px rgba(12, 48, 112, 0.22);
+.home-top { grid-area: top; display: flex; align-items: center; justify-content: flex-start; gap: 10px; }
+.home-top .pill { font-size: 21px; padding-right: 18px; }
+.home-top .coin { width: 28px; height: 28px; }
+.home-title-wrap { grid-area: title; justify-self: center; align-self: start; pointer-events: none; margin-top: -12px; }
+.home-stage-pick {
+  grid-area: pick; justify-self: center; width: min(100%, 340px);
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  padding: 10px 18px; text-align: center;
 }
-.home-title-box { text-align: center; margin-bottom: 4px; }
-.home-play-sub { font-size: 14px; font-weight: 600; opacity: 0.92; display: block; margin-top: 2px; }
-#btnPlay { width: 100%; flex-direction: column; gap: 0; }
-.home-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.home-row .jelly { flex-direction: column; gap: 1px; padding: 10px 10px 13px; font-size: 18px; }
-.home-row .jelly small { font-size: 13px; opacity: 0.9; font-weight: 600; }
-#btnShop { width: 100%; position: relative; }
-.notif-dot {
-  position: absolute; top: -5px; right: -5px; width: 16px; height: 16px;
-  border-radius: 50%; background: var(--red); border: 3px solid #fff;
+.home-stage-pick .eyebrow { display: block; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sky-deep); }
+.home-stage-pick b { display: block; font-size: 26px; line-height: 1.05; color: var(--ink); }
+
+.home-menu {
+  grid-area: menu; display: grid; align-content: center;
+  gap: clamp(8px, calc(var(--vh) * 1.6), 14px);
+}
+#btnPlay { width: 100%; min-height: clamp(72px, calc(var(--vh) * 13), 104px); font-size: clamp(32px, calc(var(--vh) * 6.2), 48px); border-radius: 25px; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modes .jelly {
+  min-height: clamp(50px, calc(var(--vh) * 8.2), 66px);
+  font-size: clamp(19px, calc(var(--vh) * 3.1), 24px);
+  padding: 6px 10px 11px; flex-direction: column; gap: 0; line-height: 1.05;
+}
+.modes .jelly small { display: block; font-size: 13px; letter-spacing: 0.04em; opacity: 0.92; }
+
+/* Floating white .mbtn menu rows (exact pg_home.png style with colored .ic icon tiles + chevron) */
+.mgrid { display: grid; grid-template-columns: 1fr; gap: clamp(8px, calc(var(--vh) * 1.4), 12px); }
+.mbtn {
+  display: flex; align-items: center; justify-content: flex-start; gap: 15px;
+  min-height: clamp(56px, calc(var(--vh) * 9.0), 74px);
+  padding: 6px 20px 10px 9px; border-radius: 22px;
+  font-size: clamp(20px, calc(var(--vh) * 3.5), 27px); color: var(--ink);
+  background: #fff;
+  box-shadow: inset 0 -5px 0 #d6e8fd, 0 4px 0 #8fbcef, 0 8px 18px rgba(0,40,110,.22);
+  transition: transform .2s cubic-bezier(.3,1.8,.5,1), translate .25s cubic-bezier(.2, .9, .3, 1.25), box-shadow .16s;
+}
+.mbtn::after {
+  content: ''; margin-left: auto; width: 12px; height: 12px;
+  border: solid #9dbde3; border-width: 0 4px 4px 0; border-radius: 2px; transform: rotate(-45deg);
+}
+.mbtn:hover { box-shadow: inset 0 0 0 3px var(--sky), inset 0 -5px 0 #d6e8fd, 0 4px 0 #8fbcef, 0 8px 18px rgba(0,40,110,.22); }
+.mbtn:active { transform: scale(1.03, 0.93) translateY(2px); transition-duration: .06s; }
+.mbtn .ic {
+  position: relative; width: clamp(44px, calc(var(--vh) * 7.2), 56px); height: clamp(44px, calc(var(--vh) * 7.2), 56px);
+  border-radius: 15px; display: grid; place-items: center; flex: none;
+  box-shadow: inset 0 -4px 0 rgba(0,0,0,.14), inset 0 2px 0 rgba(255,255,255,.45);
+}
+.mbtn .ic svg { width: 78%; height: 78%; }
+.ic.bl { background: linear-gradient(180deg, #a8f0ff, #33c6f2); }
+.ic.gr { background: linear-gradient(180deg, #ffe9a0, #ffc23a); }
+.ic.ch { background: linear-gradient(180deg, #d4c4ff, #8f6bff); }
+.mbtn .dot {
+  position: absolute; right: -6px; top: -6px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--red); box-shadow: 0 0 0 3px #fff, 0 2px 4px rgba(120, 0, 30, .4);
+  animation: dotpulse 1.4s ease-in-out infinite;
+}
+.mbtn .dot::after { content: '!'; position: absolute; inset: 0; display: grid; place-items: center; font: 800 12px/1 var(--font); color: #fff; }
+@keyframes dotpulse { 50% { transform: scale(1.18); } }
+
+/* SUBHEAD BAR (shared by Blobs/Shop & 24 Levels — matches pg_blobs.png & pg_chapters.png) */
+.subhead {
+  display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 12px;
+  width: min(100%, 860px); margin-inline: auto;
+}
+.subhead h2 {
+  margin: 0; font-size: clamp(28px, calc(var(--vh) * 5.2), 38px); text-align: center;
+  color: var(--sky); -webkit-text-stroke: 6px #fff; paint-order: stroke fill;
+  text-shadow: 0 4px 0 rgba(11,79,168,.36); line-height: 1.05;
 }
 
-/* IN-GAME HUD */
-#hud {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+/* BLOBS / SHOP SCREEN (matches pg_blobs.png: live Hero Blob stage left, white cards + bottom action button right!) */
+#scrShop { display: flex; flex-direction: column; }
+#scrShop .subhead { width: min(100%, 540px); }
+.shop-right {
+  position: absolute; right: max(calc(var(--vw) * 3), 18px); top: 76px; bottom: 16px;
+  width: min(440px, calc(var(--vw) * 44));
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; align-content: start;
 }
+.seg {
+  justify-self: center; display: inline-flex; border-radius: 16px; overflow: hidden;
+  background: #fff; box-shadow: 0 4px 0 #a9cdf5;
+}
+.seg button {
+  padding: 8px 18px; font-size: 18px; font-weight: 700; color: var(--ink-dim);
+  transition: background 0.15s, color 0.15s;
+}
+.seg button:hover { translate: none; }
+.seg button.active {
+  background: linear-gradient(180deg, #6fcbff, var(--sky)); color: #fff;
+  text-shadow: 0 2px 0 rgba(11,79,168,.5);
+}
+.shop-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px;
+  overflow-y: auto; align-content: start; padding: 3px 3px 8px;
+}
+.shop-card {
+  display: grid; justify-items: center; align-content: center; gap: 3px;
+  padding: 8px 5px 10px; border-radius: 16px;
+  background: #fff; color: var(--ink);
+  box-shadow: 0 4px 0 #a9cdf5, 0 6px 12px rgba(0,40,110,.14);
+  transition: transform 0.14s, translate 0.22s cubic-bezier(.2, .9, .3, 1.25), box-shadow 0.14s;
+}
+.shop-card:active { transform: scale(0.96); }
+.shop-card.equipped { background: linear-gradient(180deg, #f2fbff, #dff1ff); }
+.shop-card.previewing { box-shadow: inset 0 0 0 3px var(--sky), 0 4px 0 var(--sky-deep); }
+.shop-card.equipped.sel-active { box-shadow: inset 0 0 0 3px var(--sky), 0 4px 0 var(--sky-deep); }
+.shop-card.unaffordable .shop-tag.price { color: #c2586a; }
+.swatch-row { display: flex; gap: 3px; margin: 12px 0 6px; }
+.swatch-row i { width: 20px; height: 20px; border-radius: 7px; border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,30,90,0.2); }
+.skin-svg { width: 62px; height: 58px; filter: drop-shadow(0 4px 4px rgba(11,52,138,0.2)); }
+.world-bar { width: 82px; height: 34px; border-radius: 11px; border: 3px solid #fff; box-shadow: 0 3px 6px rgba(0,30,90,0.22); margin: 10px 0 4px; }
+.shop-nm { font-size: 16px; font-weight: 700; line-height: 1.1; text-align: center; }
+.shop-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 15px; font-weight: 700; color: var(--ink-dim);
+}
+.shop-tag.eq { color: #14a070; }
+.shop-tag.own { color: var(--sky-deep); }
+.shop-tag.price { color: #b86c00; }
+#btnShopAction { width: 100%; min-height: 54px; font-size: 22px; }
+
+/* CHALLENGES SCREEN (24 Levels — matches pg_chapters.png blue tint + white floating cards!) */
+#scrChallenges {
+  display: flex; flex-direction: column; gap: 12px;
+  background: rgba(26, 112, 230, 0.58); pointer-events: auto;
+}
+.chal-grid {
+  width: min(100%, 860px); margin-inline: auto; flex: 1 1 auto; min-height: 0;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px;
+  overflow-y: auto; align-content: start; padding: 4px 4px 12px;
+}
+.chal-card {
+  display: grid; justify-items: center; align-content: center; gap: 2px;
+  padding: 9px 5px 11px; border-radius: 18px;
+  background: #fff; color: var(--ink);
+  box-shadow: 0 4px 0 #a9cdf5, 0 8px 16px rgba(0,40,110,.18);
+  transition: transform 0.14s, translate 0.22s cubic-bezier(.2, .9, .3, 1.25);
+}
+.chal-card.tier-1:not(.locked) { box-shadow: inset 0 0 0 3px var(--mint), 0 4px 0 #1ea870; }
+.chal-card.tier-2:not(.locked) { box-shadow: inset 0 0 0 3px var(--sky), 0 4px 0 var(--sky-deep); }
+.chal-card.tier-3:not(.locked) { box-shadow: inset 0 0 0 3px var(--violet), 0 4px 0 #5535c9; }
+.chal-card.tier-4:not(.locked) { box-shadow: inset 0 0 0 3px var(--gold), 0 4px 0 var(--gold-deep); }
+.chal-card.locked {
+  background: rgba(235, 246, 255, 0.80); color: rgba(23, 73, 143, 0.70);
+  box-shadow: 0 4px 0 rgba(128, 178, 236, 0.72); cursor: default;
+}
+.chal-card.locked .ch-nm { color: rgba(23, 73, 143, 0.64); }
+.chal-card.locked .ch-goal { color: rgba(23, 73, 143, 0.72); }
+.chal-card.perfect { background: linear-gradient(180deg, #fffdf0, #fff5cc); box-shadow: inset 0 0 0 3px var(--gold), 0 4px 0 var(--gold-deep); }
+@media (max-height: 460px) {
+  .home-stage-pick { padding: 5px 14px; border-radius: 16px; }
+  .home-stage-pick .eyebrow { font-size: 10px; }
+  .home-stage-pick b { font-size: 19px; }
+}
+.ch-num { font-size: 20px; font-weight: 700; line-height: 1; }
+.ch-ic { font-size: 14px; line-height: 1.1; min-height: 16px; }
+.ch-nm { font-size: 11.5px; font-weight: 600; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ch-goal { font-size: 13px; font-weight: 700; color: var(--sky-deep); }
+.ch-stars { font-size: 14px; letter-spacing: 1px; line-height: 1; }
+.st-on { color: #ffb800; text-shadow: 0 2px 0 rgba(160,90,0,0.3); }
+.st-off { color: #d3e2f5; }
+
+/* IN-GAME HUD (matches pg_play.png: golden Pause button, dark navy chapbar height pill, white coin pill!) */
+#hud { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .hud-left, .hud-right { display: flex; align-items: center; gap: 8px; }
-.hud-center {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  pointer-events: none;
+#btnHudPause {
+  background: linear-gradient(180deg, #ffe066, #ffb51f);
+  box-shadow: inset 0 -4px 0 #e08e0b, inset 0 2px 0 rgba(255,255,255,.6), 0 3px 0 #9c5c05;
 }
+.hud-center { display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; }
 .hud-height-pill {
   display: inline-flex; align-items: center; gap: 10px;
-  padding: 5px 16px; border-radius: 999px;
-  background: rgba(255,255,255,0.94); color: var(--ink);
-  box-shadow: 0 3px 0 #9cc6f5, 0 6px 14px rgba(0,40,110,.18);
+  padding: 5px 20px; border-radius: 14px;
+  background: #18263d; color: #fff;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,0.18), 0 3px 0 rgba(0,20,60,.35);
 }
-#hudHeight { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
-#hudTarget { font-size: 14px; color: var(--sky-deep); font-weight: 700; }
+#hudHeight { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+#hudTarget { font-size: 14px; color: #8ef3ff; font-weight: 700; }
 .hearts {
   display: inline-flex; align-items: center; gap: 3px;
-  padding: 6px 11px; border-radius: 999px; background: rgba(255,255,255,0.94);
+  padding: 6px 12px; border-radius: 999px; background: #fff;
   box-shadow: 0 3px 0 #9cc6f5; transition: transform 0.14s, background 0.14s;
 }
 .hearts.hurt { background: #ffe0e6; transform: scale(1.12); box-shadow: 0 3px 0 #ff7a92; }
 .heart { font-size: 20px; line-height: 1; transition: transform 0.2s, opacity 0.2s; }
-.heart.on { color: #ff4567; }
+.heart.on { color: var(--red); }
 .heart.off { color: #cbd9ec; transform: scale(0.82); opacity: 0.65; }
 .streak-pips {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 4px 10px; border-radius: 999px;
-  background: rgba(20, 62, 130, 0.28);
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 11px; border-radius: 999px;
+  background: rgba(16, 40, 88, 0.45);
 }
 .streak-pips i {
   width: 11px; height: 11px; border-radius: 50%;
-  background: rgba(255,255,255,0.38); transition: transform 0.2s, background 0.2s;
+  background: rgba(255,255,255,0.34); transition: transform 0.2s, background 0.2s;
 }
-.streak-pips i.on { background: #ffe45c; transform: scale(1.2); box-shadow: 0 0 8px #ffe45c; }
-.streak-pips.locked { background: rgba(20, 175, 220, 0.55); box-shadow: 0 0 12px #7efaff; }
-.streak-pips.locked i.on { background: #7efaff; box-shadow: 0 0 10px #fff; }
+.streak-pips i.on { background: var(--gold); transform: scale(1.22); box-shadow: 0 0 8px var(--gold); }
+.streak-pips.locked { background: rgba(24, 210, 255, 0.55); box-shadow: 0 0 14px #8ef3ff; }
+.streak-pips.locked i.on { background: #8ef3ff; box-shadow: 0 0 10px #fff; }
 
-/* MODAL OVERLAYS */
+/* MODALS (Pause, Settings, Daily, Revive — Project Gel sky-blue / dark-navy overlays + bubbly .title!) */
 .modal-wrap {
   display: grid; place-items: center;
-  background: rgba(14, 42, 92, 0.28);
-  pointer-events: auto;
+  background: rgba(8, 34, 80, 0.62); pointer-events: auto;
 }
-.modal-card {
-  width: min(94%, 400px); display: grid; gap: 12px; text-align: center;
-}
-.modal-card h2 {
-  margin: 0; font-size: 30px; color: var(--ink); line-height: 1.05;
-}
+.modal-wrap.menu-tint { background: rgba(26, 112, 230, 0.56); }
+.modal-body { width: min(94%, 410px); display: grid; gap: 13px; animation: pop 0.34s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes pop { from { transform: scale(0.84); opacity: 0; } to { transform: none; opacity: 1; } }
 .modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.adpair { display: flex; gap: 10px; }
+.adpair > button:not([hidden]) { flex: 1 1 0; min-width: 0; white-space: nowrap; }
 
-/* RESULTS SCREEN: sits neatly on the right so pulled-back tower stays visible on left! */
-#scrResults {
-  display: flex; align-items: center; justify-content: flex-end;
-  pointer-events: none;
+/* Project Gel Settings switch toggles */
+.setting {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px;
+  padding: 9px 12px 9px 18px; font-size: 20px; border-radius: 18px;
+  color: var(--ink); background: #fff; box-shadow: 0 4px 0 #a9cdf5;
 }
+.switch {
+  width: 64px; height: 36px; border-radius: 20px; background: #d3e4f7;
+  position: relative; transition: background .2s;
+}
+.switch:hover { translate: none; }
+.switch::after {
+  content: ''; position: absolute; top: 3px; left: 4px; width: 30px; height: 30px;
+  border-radius: 50%; background: #fff; box-shadow: 0 2px 3px rgba(0,40,110,.3);
+  transition: transform 0.25s cubic-bezier(.3,1.6,.5,1);
+}
+.switch[aria-checked="true"] { background: var(--sky); }
+.switch[aria-checked="true"]::after { transform: translateX(26px); }
+
+/* RESULTS SCREEN: right-aligned so full buckling collapsed tower shines on the left! */
+#scrResults { display: flex; align-items: center; justify-content: flex-end; pointer-events: none; }
 .results-card {
-  width: min(92%, 370px); display: grid; gap: 11px; text-align: center;
+  width: min(92%, 380px); display: grid; gap: 11px; text-align: center;
   pointer-events: auto;
 }
-.res-stats {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
-}
+.res-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .stat-box {
-  background: var(--card-2); border-radius: 16px; padding: 10px 8px;
-  border: 2px solid var(--card-edge); position: relative;
+  background: #fff; border-radius: 18px; padding: 10px 8px;
+  box-shadow: 0 4px 0 #a9cdf5; position: relative; color: var(--ink);
 }
-.stat-box small { display: block; font-size: 13px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.06em; }
-.stat-box b { font-size: 28px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.stat-box small { display: block; font-size: 13px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.1em; }
+.stat-box b { font-size: 32px; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
 .new-badge {
-  position: absolute; top: -9px; right: 8px; padding: 2px 8px; border-radius: 999px;
+  position: absolute; top: -9px; right: 8px; padding: 2px 9px; border-radius: 999px;
   background: var(--gold); color: #fff; font-size: 11px; font-weight: 700;
   text-shadow: 0 1px 0 rgba(150,80,0,0.5);
 }
-.res-stars { font-size: 34px; letter-spacing: 6px; line-height: 1; }
-.st-on { color: #ffb800; text-shadow: 0 2px 0 rgba(160,90,0,0.35); }
-.st-off { color: #d3e2f5; }
+.res-stars { font-size: 36px; letter-spacing: 6px; line-height: 1; }
 .res-coins-line {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  font-size: 22px; font-weight: 700; color: #b86c00;
-  background: #fff7dc; border-radius: 14px; padding: 7px 14px;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  font-size: 30px; font-weight: 700; color: #fff;
+  -webkit-text-stroke: 5px #b86a06; paint-order: stroke fill;
+  text-shadow: 0 3px 0 rgba(110, 55, 0, 0.35);
 }
+.res-coins-line .coin { width: 32px; height: 32px; }
 
-/* CHALLENGES SCREEN (24-level grid) */
-#scrChallenges {
-  display: grid; place-items: center;
-  background: rgba(14, 42, 92, 0.28); pointer-events: auto;
+/* Project Gel tap ripple */
+.tapfx {
+  position: fixed; z-index: 90; width: 12px; height: 12px; margin: -6px 0 0 -6px;
+  border-radius: 50%; pointer-events: none;
+  border: 3px solid rgba(255,255,255,.9); box-shadow: 0 0 0 2px rgba(60,150,255,.35);
+  animation: tapfx .45s ease-out forwards;
 }
-.chal-panel {
-  width: min(96%, 820px); max-height: 92%;
-  display: grid; grid-template-rows: auto 1fr; gap: 12px;
-}
-.panel-hdr {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-}
-.panel-hdr h2 { margin: 0; font-size: 26px; color: var(--ink); }
-.chal-grid {
-  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px;
-  overflow-y: auto; padding: 2px 2px 6px;
-}
-.chal-card {
-  display: grid; justify-items: center; align-content: center; gap: 2px;
-  padding: 8px 4px; border-radius: 16px;
-  background: var(--card-2); color: var(--ink);
-  border: 2px solid var(--card-edge);
-  box-shadow: inset 0 -4px 0 var(--card-edge);
-  transition: transform 0.14s;
-}
-.chal-card:hover:not(:disabled) { transform: translateY(-2px); background: #e3f0ff; }
-.chal-card.tier-1:not(.locked) { border-color: #7ee3b0; }
-.chal-card.tier-2:not(.locked) { border-color: #7ac4ff; }
-.chal-card.tier-3:not(.locked) { border-color: #b79eff; }
-.chal-card.tier-4:not(.locked) { border-color: #ffca63; }
-.chal-card.locked { opacity: 0.45; cursor: default; }
-.chal-card.perfect { border-color: #ffd147; background: #fffbef; }
-.ch-num { font-size: 19px; font-weight: 700; line-height: 1; }
-.ch-ic { font-size: 14px; line-height: 1.1; min-height: 16px; }
-.ch-nm { font-size: 11px; font-weight: 600; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.ch-goal { font-size: 12px; font-weight: 700; color: var(--sky-deep); }
-.ch-stars { font-size: 13px; letter-spacing: 1px; line-height: 1; }
+@keyframes tapfx { to { transform: scale(4.5); opacity: 0; border-width: 1px; } }
 
-/* SHOP SCREEN (compact right drawer so live preview on left stays visible!) */
-#scrShop {
-  display: flex; align-items: center; justify-content: flex-end;
-  pointer-events: none;
-}
-.shop-panel {
-  width: min(94%, 440px); max-height: 92%;
-  display: grid; grid-template-rows: auto auto 1fr; gap: 10px;
-  pointer-events: auto;
-}
-.shop-tabs {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-  background: var(--card-2); padding: 4px; border-radius: 14px;
-}
-.shop-tabs button {
-  padding: 7px 6px; border-radius: 11px; font-size: 15px; font-weight: 700;
-  color: var(--ink-dim); transition: background 0.15s, color 0.15s;
-}
-.shop-tabs button.active {
-  background: #fff; color: var(--ink); box-shadow: 0 2px 0 #bfd9f7;
-}
-.shop-grid {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px;
-  overflow-y: auto; padding: 2px 2px 6px;
-}
-.shop-card {
-  display: grid; justify-items: center; gap: 5px;
-  padding: 10px 8px; border-radius: 18px;
-  background: var(--card-2); color: var(--ink);
-  border: 2px solid var(--card-edge); box-shadow: inset 0 -4px 0 var(--card-edge);
-  transition: transform 0.14s;
-}
-.shop-card:hover { transform: translateY(-2px); }
-.shop-card.equipped { border-color: var(--mint); background: #eefdf4; box-shadow: inset 0 -4px 0 #b8f0d0; }
-.shop-card.previewing { border-color: var(--sky); background: #e8f4ff; box-shadow: inset 0 -4px 0 #a3d2ff; }
-.shop-card.unaffordable { opacity: 0.78; }
-.swatch-row { display: flex; gap: 4px; }
-.swatch-row i { width: 20px; height: 20px; border-radius: 7px; border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.16); }
-.skin-svg { width: 52px; height: 44px; filter: drop-shadow(0 3px 3px rgba(15,48,110,0.18)); }
-.world-bar { width: 76px; height: 28px; border-radius: 10px; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.18); }
-.shop-nm { font-size: 15px; font-weight: 700; }
-.shop-tag {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700;
-}
-.shop-tag.eq { background: var(--mint); color: #fff; }
-.shop-tag.own { background: #d6e8fd; color: var(--ink); }
-.shop-tag.price { background: #fff3c7; color: #9c5900; }
-
-/* SETTINGS ROW */
-.set-row {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 8px 12px; border-radius: 14px; background: var(--card-2);
-  font-size: 18px; color: var(--ink);
-}
-.set-row .jelly { min-height: 38px; padding: 4px 16px 7px; font-size: 16px; }
-
-/* PORTRAIT PHONE ROTATE GUARD (sideways only!) */
+/* Exact Project Gel portrait phone rotate screen (with smiling mint blob inside the phone!) */
 #rotate {
   display: none; position: fixed; inset: 0; z-index: 2000;
-  place-content: center; justify-items: center; gap: 18px; padding: 24px;
-  text-align: center; color: #fff; font: 700 clamp(22px, 6vw, 32px)/1.2 var(--font);
+  place-content: center; justify-items: center; gap: 22px; padding: 24px;
+  text-align: center; color: #fff; font: 700 clamp(22px, 6.5vw, 34px)/1.2 var(--font);
   background: radial-gradient(ellipse at 50% 40%, #7cc8ff, #2f8bff 55%, #1462d0);
-  -webkit-text-stroke: 4px var(--sky-deep); paint-order: stroke fill;
+  -webkit-text-stroke: 5px var(--sky-deep); paint-order: stroke fill; touch-action: none;
 }
-#rotate svg { width: min(40vw, 150px); height: auto; animation: rotHint 2.2s ease-in-out infinite; }
+#rotate svg { width: min(44vw, 180px); height: auto; animation: rotHint 2.4s ease-in-out infinite; filter: drop-shadow(0 6px 0 rgba(11, 79, 168, .45)); }
+#rotate small { font-size: .60em; -webkit-text-stroke: 4px var(--sky-deep); }
 @keyframes rotHint { 0%, 25% { transform: rotate(0deg); } 55%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid; } }
 </style>
@@ -372,99 +458,119 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 <canvas id="game"></canvas>
 
 <div id="ui">
-  <!-- HOME SCREEN -->
+  <!-- HOME SCREEN (Project Gel open-stage layout) -->
   <div id="scrHome" class="screen">
     <div class="home-top">
-      <div class="home-top-left">
-        <div class="pill"><i class="coin"></i><span id="homeCoins">0</span></div>
-      </div>
-      <div class="home-top-right">
-        <button id="btnHomeMute" class="icon-btn" aria-label="Mute">🔊</button>
-        <button id="btnSettings" class="icon-btn" aria-label="Settings">⚙</button>
+      <div class="pill"><i class="coin"></i><span id="homeCoins">0</span></div>
+      <button id="btnSettings" class="icon-btn gearbtn" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.4"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+      </button>
+      <button id="btnHomeMute" class="icon-btn gearbtn" aria-label="Mute">🔊</button>
+    </div>
+
+    <div class="home-title-wrap">
+      <h1 class="home-title">WOBBLE TOWER<span class="home-sub">A BLOB ANTHOLOGY GAME</span></h1>
+    </div>
+
+    <div class="panel home-stage-pick">
+      <div>
+        <span class="eyebrow">ENDLESS RECORD</span>
+        <b id="homeBest">0.0m</b>
       </div>
     </div>
-    <div class="home-card">
-      <div class="home-title-box">
-        <h1 class="game-title">Wobble<span>Tower</span></h1>
+
+    <div class="home-menu">
+      <button id="btnPlay" class="jelly gold big">PLAY</button>
+      <div class="modes">
+        <button id="btnDaily" class="jelly violet">DAILY<small>Today's Seed</small></button>
+        <button id="btnChallenges" class="jelly danger">LEVELS<small id="homeStars">★ 0/72</small></button>
       </div>
-      <button id="btnPlay" class="jelly big mint">
-        Play
-        <span id="homeBest" class="home-play-sub">Endless</span>
-      </button>
-      <div class="home-row">
-        <button id="btnDaily" class="jelly gold">
-          Daily
-          <small>📅 Today</small>
+      <div class="mgrid">
+        <button id="btnShop" class="mbtn">
+          <span class="ic bl">
+            <svg viewBox="0 0 48 48"><circle cx="11" cy="28" r="6" fill="#7b55f5"/><circle cx="37" cy="28" r="6" fill="#7b55f5"/><path d="M24 8C17 8 15 15 15 21C13 24 14 34 19 36L19 42C19 44 22 44 22 42L22 37L26 37L26 42C26 44 29 44 29 42L29 36C34 34 35 24 33 21C33 15 31 8 24 8Z" fill="#18d2ff" stroke="#8ef3ff" stroke-width="2"/><ellipse cx="20.5" cy="17" rx="2.1" ry="3.2" fill="#1c1626"/><ellipse cx="27.5" cy="17" rx="2.1" ry="3.2" fill="#1c1626"/><circle cx="19.8" cy="15.8" r="0.9" fill="#fff"/><circle cx="26.8" cy="15.8" r="0.9" fill="#fff"/><path d="M21.8 21.8 Q24 24 26.2 21.8" fill="none" stroke="#1c1626" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <i id="shopDot" class="dot" hidden></i>
+          </span>
+          <span>Blobs</span>
         </button>
-        <button id="btnChallenges" class="jelly violet">
-          Levels
-          <small id="homeStars">★ 0/72</small>
+        <button id="btnHomeThemes" class="mbtn">
+          <span class="ic gr">
+            <svg viewBox="0 0 48 48"><rect x="10" y="10" width="28" height="28" rx="9" fill="#ff4fa8" stroke="#ffd1ea" stroke-width="2.5"/><ellipse cx="19" cy="18" rx="6" ry="2.6" transform="rotate(-20 19 18)" fill="rgba(255,255,255,0.75)"/><circle cx="30" cy="28" r="3" fill="rgba(255,255,255,0.45)"/></svg>
+          </span>
+          <span>Gel Themes</span>
+        </button>
+        <button id="btnHomeWorlds" class="mbtn">
+          <span class="ic ch">
+            <svg viewBox="0 0 48 48"><ellipse cx="24" cy="25" rx="18" ry="6" transform="rotate(-18 24 25)" fill="none" stroke="#ffe585" stroke-width="3.5"/><circle cx="24" cy="24" r="10" fill="#6fd0ff" stroke="#fff" stroke-width="2"/><circle cx="13" cy="13" r="2.2" fill="#fff"/><circle cx="37" cy="14" r="1.8" fill="#ffe585"/></svg>
+          </span>
+          <span>Worlds</span>
         </button>
       </div>
-      <button id="btnShop" class="jelly">
-        Shop
-        <span id="shopDot" class="notif-dot" hidden></span>
-      </button>
     </div>
   </div>
 
   <!-- DAILY MODAL -->
-  <div id="scrDaily" class="screen modal-wrap" hidden>
-    <div class="panel modal-card">
-      <h2>📅 Daily Tower</h2>
+  <div id="scrDaily" class="screen modal-wrap menu-tint" hidden>
+    <div class="modal-body">
+      <h2 class="title">DAILY TOWER</h2>
       <div class="stat-box">
         <small id="dailyDate">2026-12-19</small>
         <b id="dailyBestVal">--</b>
       </div>
-      <button id="btnDailyPlay" class="jelly big gold">Play Daily</button>
+      <button id="btnDailyPlay" class="jelly gold big">PLAY DAILY</button>
       <button id="btnDailyBack" class="jelly ghost">Back</button>
     </div>
   </div>
 
   <!-- CHALLENGES SCREEN (24 LEVELS) -->
   <div id="scrChallenges" class="screen" hidden>
-    <div class="panel chal-panel">
-      <div class="panel-hdr">
-        <h2>24 Levels</h2>
-        <div class="pill" id="chalStarsTotal">★ 0 / 72</div>
-        <button id="btnChalBack" class="jelly ghost" style="min-height:40px;padding:6px 16px 9px;font-size:16px;">Back</button>
-      </div>
-      <div id="chalGrid" class="chal-grid"></div>
+    <div class="subhead">
+      <button id="btnChalBack" class="icon-btn" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2>24 Levels</h2>
+      <div class="pill" id="chalStarsTotal">★ 0 / 72</div>
     </div>
+    <div id="chalGrid" class="chal-grid"></div>
   </div>
 
-  <!-- SHOP DRAWER -->
+  <!-- BLOBS / SHOP SCREEN (matches pg_blobs.png) -->
   <div id="scrShop" class="screen" hidden>
-    <div class="panel shop-panel">
-      <div class="panel-hdr">
-        <h2>Shop</h2>
-        <div class="pill"><i class="coin"></i><span id="shopCoins">0</span></div>
-        <button id="btnShopBack" class="jelly ghost" style="min-height:40px;padding:6px 14px 9px;font-size:16px;">Back</button>
-      </div>
-      <div class="shop-tabs">
-        <button id="tab-theme" class="active">Themes</button>
-        <button id="tab-skin">Skins</button>
+    <div class="subhead">
+      <button id="btnShopBack" class="icon-btn" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2 id="shopTitle">Choose your blob</h2>
+      <div class="pill"><i class="coin"></i><span id="shopCoins">0</span></div>
+    </div>
+    <div class="shop-right">
+      <div class="seg">
+        <button id="tab-skin">Blobs</button>
+        <button id="tab-theme" class="active">Gel</button>
         <button id="tab-world">Worlds</button>
       </div>
       <div id="shopGrid" class="shop-grid"></div>
+      <button id="btnShopAction" class="jelly" disabled>Equipped</button>
     </div>
   </div>
 
   <!-- SETTINGS MODAL -->
-  <div id="scrSettings" class="screen modal-wrap" hidden>
-    <div class="panel modal-card">
-      <h2>Settings</h2>
-      <div class="set-row"><span>Sound FX</span><button id="btnSetSfx" class="jelly">ON</button></div>
-      <div class="set-row"><span>Music</span><button id="btnSetMusic" class="jelly">ON</button></div>
+  <div id="scrSettings" class="screen modal-wrap menu-tint" hidden>
+    <div class="modal-body">
+      <h2 class="title">SETTINGS</h2>
+      <div class="setting"><span>Sound FX</span><button id="btnSetSfx" class="switch" role="switch" aria-checked="true" aria-label="Sound FX"></button></div>
+      <div class="setting"><span>Music</span><button id="btnSetMusic" class="switch" role="switch" aria-checked="true" aria-label="Music"></button></div>
       <button id="btnResetSave" class="jelly danger">Reset Save</button>
       <button id="btnSetBack" class="jelly ghost">Back</button>
     </div>
   </div>
 
-  <!-- IN-GAME HUD -->
+  <!-- IN-GAME HUD (Project Gel golden pause button + dark-navy height meter) -->
   <div id="hud" class="screen" hidden>
     <div class="hud-left">
-      <button id="btnHudPause" class="icon-btn" aria-label="Pause">⏸</button>
+      <button id="btnHudPause" class="icon-btn" aria-label="Pause">
+        <svg viewBox="0 0 24 24" fill="#fff"><rect x="6" y="5" width="4.5" height="14" rx="2"/><rect x="13.5" y="5" width="4.5" height="14" rx="2"/></svg>
+      </button>
       <button id="btnHudMute" class="icon-btn" aria-label="Mute">🔊</button>
       <div id="hudHearts" class="hearts"></div>
     </div>
@@ -482,29 +588,29 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
   <!-- PAUSE OVERLAY -->
   <div id="scrPause" class="screen modal-wrap" hidden>
-    <div class="panel modal-card">
-      <h2>Paused</h2>
-      <button id="btnResume" class="jelly big mint">Resume</button>
+    <div class="modal-body">
+      <h2 class="title">PAUSED</h2>
+      <button id="btnResume" class="jelly gold big">RESUME</button>
       <div class="modal-row">
         <button id="btnPauseSfx" class="jelly">SFX: ON</button>
         <button id="btnPauseMusic" class="jelly">Music: ON</button>
       </div>
       <div class="modal-row">
-        <button id="btnPauseRestart" class="jelly gold">Restart</button>
+        <button id="btnPauseRestart" class="jelly violet">Restart</button>
         <button id="btnPauseHome" class="jelly ghost">Home</button>
       </div>
     </div>
   </div>
 
-  <!-- REWARDED REVIVE MODAL (Portal Ads Only) -->
+  <!-- REWARDED REVIVE MODAL (Portal Ads Only — exact Poki-compliant equal-width pair) -->
   <div id="scrRevive" class="screen modal-wrap" hidden>
-    <div class="panel modal-card">
-      <h2>One More Heart?</h2>
+    <div class="modal-body">
+      <h2 class="title">ONE MORE HEART?</h2>
       <div class="stat-box">
         <small>Height</small>
         <b id="reviveHeight">0.0m</b>
       </div>
-      <div class="modal-row">
+      <div class="adpair">
         <button id="btnReviveAd" class="jelly reward">🎬 +1 ❤</button>
         <button id="btnReviveNo" class="jelly ghost">No Thanks</button>
       </div>
@@ -513,8 +619,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
   <!-- RESULTS SCREEN -->
   <div id="scrResults" class="screen" hidden>
-    <div class="panel results-card">
-      <h2 id="resTitle">Tower Toppled!</h2>
+    <div class="results-card">
+      <h2 id="resTitle" class="title">TOWER TOPPLED!</h2>
       <div id="resStars" class="res-stars" hidden></div>
       <div class="res-stats">
         <div class="stat-box">
@@ -529,20 +635,23 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
       </div>
       <div class="res-coins-line"><i class="coin"></i><span id="resCoins">+0</span></div>
       <button id="btnResDouble" class="jelly reward" hidden>🎬 2× Coins</button>
-      <button id="btnResAgain" class="jelly big mint">Play Again</button>
+      <button id="btnResAgain" class="jelly gold big">PLAY AGAIN</button>
       <button id="btnResHome" class="jelly ghost">Home</button>
     </div>
   </div>
 </div>
 
-<!-- PORTRAIT PHONE ROTATE SCREEN -->
-<div id="rotate">
-  <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect x="34" y="14" width="52" height="92" rx="12" fill="#fff" stroke="#1468d8" stroke-width="6"/>
-    <rect x="42" y="26" width="36" height="62" rx="4" fill="#7cc8ff"/>
-    <circle cx="60" cy="96" r="4" fill="#1468d8"/>
+<!-- PORTRAIT PHONE ROTATE SCREEN (Exact Project Gel smiling-blob phone graphic) -->
+<div id="rotate" role="alert">
+  <svg viewBox="0 0 100 160" aria-hidden="true">
+    <rect x="8" y="6" width="84" height="148" rx="16" fill="#fff" stroke="#0b4fa8" stroke-width="6"/>
+    <rect x="18" y="22" width="64" height="112" rx="6" fill="#2f8bff"/>
+    <circle cx="50" cy="144" r="5" fill="#0b4fa8"/>
+    <path d="M38 70c4-8 20-8 24 0 3 6 0 16-12 16s-15-10-12-16z" fill="#5cf2ae"/>
+    <circle cx="45" cy="72" r="2.6" fill="#0b4fa8"/>
+    <circle cx="55" cy="72" r="2.6" fill="#0b4fa8"/>
   </svg>
-  <div>Turn your phone sideways</div>
+  <span>Turn your phone sideways<br><small>Wobble Tower plays in landscape</small></span>
 </div>
 
 <script>

@@ -101,6 +101,19 @@ function drawBackground(ctx, w, h, game, toX, toY, baseScale) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
+  // Project Gel signature luminous center-stage sky halo!
+  if (tSpace < 0.85) {
+    ctx.save();
+    ctx.globalAlpha = (1 - tSpace) * 0.42;
+    const halo = ctx.createRadialGradient(w * 0.34, h * 0.44, 18, w * 0.34, h * 0.44, Math.max(w, h) * 0.56);
+    halo.addColorStop(0, '#c8f0ff');
+    halo.addColorStop(0.45, 'rgba(124, 200, 255, 0.35)');
+    halo.addColorStop(1, 'rgba(20, 98, 208, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
   const tickT = (game.world.tick + game.homeTimer * 120) * PHYS_DT;
 
   // --- ZONE 3: DEEP SPACE (aurora curtains, twinkling cross-stars, crescent moon, banded ringed planet, shooting star) ---
@@ -412,11 +425,14 @@ function drawBackground(ctx, w, h, game, toX, toY, baseScale) {
 }
 
 function drawHeightGuides(ctx, w, h, game, toY, baseScale) {
-  const darkSky = smoothstep(48, 72, Math.max(0, game.cam.y / PX_PER_METER)) > 0.5;
+  if (game.state === 'home') return;
+  const wp = getActiveWorld(game);
+  const brightBackdrop = wp.id === 'sunset' || wp.id === 'candy';
+  const darkSky = smoothstep(42, 68, Math.max(0, game.cam.y / PX_PER_METER)) > 0.5 || !brightBackdrop;
   ctx.save();
-  ctx.strokeStyle = darkSky ? 'rgba(255,255,255,0.10)' : 'rgba(23, 73, 143, 0.09)';
-  ctx.fillStyle = darkSky ? 'rgba(255,255,255,0.44)' : 'rgba(23, 73, 143, 0.36)';
-  ctx.font = '700 12px Fredoka, sans-serif';
+  ctx.strokeStyle = darkSky ? 'rgba(255,255,255,0.14)' : 'rgba(23, 73, 143, 0.11)';
+  ctx.fillStyle = darkSky ? 'rgba(255,255,255,0.68)' : 'rgba(23, 73, 143, 0.46)';
+  ctx.font = '700 13px Fredoka, sans-serif';
   const maxM = Math.ceil((game.cam.y + 700) / PX_PER_METER);
   for (let m = 5; m <= maxM; m += 5) {
     const sy = toY(m * PX_PER_METER);
@@ -425,7 +441,7 @@ function drawHeightGuides(ctx, w, h, game, toY, baseScale) {
     ctx.moveTo(0, sy);
     ctx.lineTo(w, sy);
     ctx.stroke();
-    ctx.fillText(`${m}m`, 10, sy - 4);
+    if (sy > 76) ctx.fillText(`${m}m`, 12, sy - 4);
   }
 
   const targetM = getCurrentBestTargetM(game);
@@ -531,45 +547,52 @@ function drawGlossyBlock(ctx, px, py, n, cx, cy, angle, colorIdx, specialId, the
 
   ctx.save();
 
-  // 1. Soft translucent colored contact shadow underneath
+  // 1. Project Gel cool-indigo soft contact shadow underneath
   ctx.save();
-  ctx.translate(0, 4.5 * scale);
+  ctx.translate(0, 5 * scale);
   traceSmoothClosedPoly(ctx, px, py, n, toX, toY);
-  ctx.fillStyle = 'rgba(18, 46, 98, 0.16)';
+  ctx.fillStyle = 'rgba(14, 42, 118, 0.22)';
   ctx.fill();
   ctx.restore();
 
-  // 2. Main translucent jelly body gradient
+  // 2. Main translucent goo body gradient (Project Gel wrapped light + cool-indigo bottom wrap)
   traceSmoothClosedPoly(ctx, px, py, n, toX, toY);
-  const bodyAlpha = specialId === 'balloon' ? 0.78 : (theme.style === 'mochi' ? 0.96 : 0.91);
+  const bodyAlpha = specialId === 'balloon' ? 0.78 : (theme.style === 'mochi' ? 0.96 : 0.92);
   ctx.save();
   ctx.globalAlpha = bodyAlpha;
-  const g = ctx.createLinearGradient(scx, scy - 46 * scale, scx, scy + 46 * scale);
+  const g = ctx.createLinearGradient(scx - 14 * scale, scy - 46 * scale, scx + 14 * scale, scy + 46 * scale);
   g.addColorStop(0, pal.hi);
-  g.addColorStop(0.28, pal.base);
-  g.addColorStop(0.84, pal.deep);
-  g.addColorStop(1, pal.base); // subtle bottom caustic bounce!
+  g.addColorStop(0.24, pal.base);
+  g.addColorStop(0.80, pal.deep);
+  g.addColorStop(1, pal.base); // subsurface caustic bounce!
   ctx.fillStyle = g;
   ctx.fill();
   ctx.restore();
 
-  // 3. Volumetric interior clipped to live deformed jelly silhouette
+  // 3. Volumetric Project Gel gooShade interior clipped to live deformed silhouette
   ctx.save();
   traceSmoothClosedPoly(ctx, px, py, n, toX, toY);
   ctx.clip();
 
-  // Inner translucent thick rim shadow (gives juicy 3D gelatin depth!)
-  if (scale >= 0.42) {
+  if (scale >= 0.40) {
+    // Cool-indigo wrapped inner rim depth (Project Gel shadowTint)
     ctx.strokeStyle = pal.deep;
-    ctx.globalAlpha = 0.34;
-    ctx.lineWidth = Math.max(4, 10 * scale);
+    ctx.globalAlpha = 0.36;
+    ctx.lineWidth = Math.max(4, 11 * scale);
     ctx.stroke();
 
-    // Luminous subsurface caustic core near lower-center
-    const ig = ctx.createRadialGradient(scx, scy + 15 * scale, 2, scx, scy + 10 * scale, 48 * scale);
+    // Inner bright Fresnel halo (Project Gel uGooRim)
+    ctx.strokeStyle = pal.glow;
+    ctx.globalAlpha = 0.42;
+    ctx.lineWidth = Math.max(2, 4.5 * scale);
+    ctx.stroke();
+
+    // Luminous subsurface translucent core (Project Gel thin-scatter glow)
+    const ig = ctx.createRadialGradient(scx, scy + 14 * scale, 2, scx, scy + 10 * scale, 52 * scale);
     ig.addColorStop(0, pal.glow);
+    ig.addColorStop(0.65, pal.hi);
     ig.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.globalAlpha = theme.style === 'mochi' ? 0.32 : (0.50 + squashFlash * 0.22);
+    ctx.globalAlpha = theme.style === 'mochi' ? 0.30 : (0.48 + squashFlash * 0.24);
     ctx.fillStyle = ig;
     ctx.fillRect(scx - 95 * scale, scy - 95 * scale, 190 * scale, 190 * scale);
     ctx.globalAlpha = 1;
@@ -579,21 +602,19 @@ function drawGlossyBlock(ctx, px, py, n, cx, cy, angle, colorIdx, specialId, the
   ctx.translate(scx, scy);
   ctx.rotate(-angle);
 
-  // Handcrafted Dessert Theme details
+  // Handcrafted Gel / Dessert Theme details
   if (theme.style === 'pudding' && specialId === 'normal') {
-    // Rich scalloped glossy caramel syrup cap with its own specular arc!
     ctx.fillStyle = theme.capColor;
     ctx.fillRect(-85 * scale, -78 * scale, 170 * scale, 54 * scale);
     fillCircle(ctx, -34 * scale, -23 * scale, 9 * scale);
     fillCircle(ctx, -10 * scale, -18 * scale, 11 * scale);
     fillCircle(ctx, 16 * scale, -22 * scale, 9.5 * scale);
     fillCircle(ctx, 38 * scale, -20 * scale, 8 * scale);
-    ctx.fillStyle = 'rgba(255, 220, 175, 0.36)';
+    ctx.fillStyle = 'rgba(255, 220, 175, 0.38)';
     ctx.beginPath();
     ctx.ellipse(-14 * scale, -27 * scale, 18 * scale, 3.8 * scale, -0.1, 0, Math.PI * 2);
     ctx.fill();
   } else if (theme.style === 'mochi' && specialId === 'normal') {
-    // Velvety mochi powder bloom + cute subtle pastel petal garnish
     ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
     ctx.beginPath();
     ctx.ellipse(0, -14 * scale, 32 * scale, 13 * scale, 0, 0, Math.PI * 2);
@@ -603,33 +624,32 @@ function drawGlossyBlock(ctx, px, py, n, cx, cy, angle, colorIdx, specialId, the
     fillCircle(ctx, 18 * scale, 10 * scale, 2.0 * scale);
     fillCircle(ctx, 6 * scale, -4 * scale, 1.8 * scale);
   } else if (theme.style === 'gummy' && specialId === 'normal') {
-    // Faceted twinkling sugar crystals
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
     const pts = [[-22, -10], [18, -14], [-8, 12], [24, 8], [-28, 10], [4, -4], [12, 16]];
     for (let i = 0; i < pts.length; i++) {
       drawSparkleStar(ctx, pts[i][0] * scale, pts[i][1] * scale, 3.6 * scale, i * 0.5);
     }
-  } else if (specialId === 'normal' && scale >= 0.42) {
-    // Classic Fruit Jelly: clean translucent air bubbles with tiny rim highlights
-    ctx.fillStyle = 'rgba(255,255,255,0.40)';
+  } else if (specialId === 'normal' && scale >= 0.40) {
+    // Classic Project Gel translucent suspended micro-bubbles
+    ctx.fillStyle = 'rgba(255,255,255,0.42)';
     fillCircle(ctx, -17 * scale, 10 * scale, 4.4 * scale);
     fillCircle(ctx, 15 * scale, 14 * scale, 3.0 * scale);
     fillCircle(ctx, 21 * scale, -2 * scale, 3.5 * scale);
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    fillCircle(ctx, -18.5 * scale, 8.5 * scale, 1.4 * scale);
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+    fillCircle(ctx, -18.5 * scale, 8.5 * scale, 1.5 * scale);
   }
 
   // Distinct Special Material Craftsmanship
   if (specialId === 'heavy') {
-    ctx.strokeStyle = 'rgba(255, 224, 150, 0.78)';
+    ctx.strokeStyle = 'rgba(255, 224, 150, 0.82)';
     ctx.lineWidth = 2.6 * scale;
     ctx.beginPath();
     ctx.arc(0, 2 * scale, 13 * scale, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255, 224, 150, 0.85)';
+    ctx.fillStyle = 'rgba(255, 224, 150, 0.90)';
     fillCircle(ctx, 0, 2 * scale, 5.2 * scale);
   } else if (specialId === 'bouncy') {
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
     ctx.lineWidth = 3.2 * scale;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -641,60 +661,62 @@ function drawGlossyBlock(ctx, px, py, n, cx, cy, angle, colorIdx, specialId, the
     ctx.lineTo(16 * scale, 8 * scale);
     ctx.stroke();
   } else if (specialId === 'sticky') {
-    ctx.fillStyle = 'rgba(255, 248, 185, 0.78)';
+    ctx.fillStyle = 'rgba(255, 248, 185, 0.80)';
     fillCircle(ctx, -17 * scale, 7 * scale, 5.8 * scale);
     fillCircle(ctx, 16 * scale, -4 * scale, 6.8 * scale);
     fillCircle(ctx, 2 * scale, 12 * scale, 4.6 * scale);
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillStyle = 'rgba(255,255,255,0.90)';
     fillCircle(ctx, 14 * scale, -6 * scale, 2.2 * scale);
   } else if (specialId === 'slippery') {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.50)';
     ctx.rotate(-0.45);
     ctx.fillRect(-58 * scale, -8 * scale, 116 * scale, 8 * scale);
     ctx.fillRect(-58 * scale, 9 * scale, 116 * scale, 4.5 * scale);
     ctx.rotate(0.45);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
     drawSparkleStar(ctx, 0, 1 * scale, 9 * scale, 0);
   } else if (specialId === 'balloon') {
     const bob = Math.sin(tick * 0.06 + cx) * 3.2 * scale;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
     fillCircle(ctx, -13 * scale, -1 * scale + bob, 6.4 * scale);
     fillCircle(ctx, 11 * scale, 7 * scale - bob, 5.0 * scale);
     fillCircle(ctx, 2 * scale, -12 * scale + bob * 0.7, 4.0 * scale);
   }
 
-  // Sweeping glossy top-left specular ribbon + pinpoint glint + lower-right rim reflection
+  // Project Gel gooShade twin wet specular highlights (sharp primary top-left + secondary shoulder gleam!)
   if (theme.style !== 'mochi') {
-    ctx.fillStyle = `rgba(255, 255, 255, ${0.58 + squashFlash * 0.25})`;
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.72 + squashFlash * 0.22})`;
     ctx.beginPath();
-    ctx.ellipse(-14 * scale, -16 * scale, 17 * scale, 5.4 * scale, -0.22, 0, Math.PI * 2);
+    ctx.ellipse(-15 * scale, -15 * scale, 16 * scale, 4.6 * scale, -0.24, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-    fillCircle(ctx, -28 * scale, -10 * scale, 3.2 * scale);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+    fillCircle(ctx, -28 * scale, -9 * scale, 3.1 * scale);
+    // Secondary wet shoulder highlight (L2 in gooShade)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.44)';
     ctx.beginPath();
-    ctx.ellipse(16 * scale, 15 * scale, 11 * scale, 3.2 * scale, -0.25, 0, Math.PI * 2);
+    ctx.ellipse(18 * scale, 13 * scale, 10 * scale, 2.8 * scale, -0.25, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
 
-  // 4. Outer crisp glossy outline (shimmers bright cyan-white during Gel Lock!)
+  // 4. Luminous Fresnel outer rim (cyan glow on Gel Lock, soft glowing rim on normal gel)
   traceSmoothClosedPoly(ctx, px, py, n, toX, toY);
   if (gelLocked) {
     ctx.lineWidth = Math.max(2.6, 4.8 * scale);
-    ctx.strokeStyle = '#85fbff';
+    ctx.strokeStyle = '#8ef3ff';
     ctx.stroke();
   } else if (specialId === 'bouncy') {
-    ctx.lineWidth = Math.max(2.2, 3.8 * scale);
-    ctx.strokeStyle = '#d4ff5c';
+    ctx.lineWidth = Math.max(2.2, 3.6 * scale);
+    ctx.strokeStyle = '#d8ff70';
     ctx.stroke();
   } else if (specialId === 'sticky') {
-    ctx.lineWidth = Math.max(2.2, 3.8 * scale);
-    ctx.strokeStyle = '#fff29c';
+    ctx.lineWidth = Math.max(2.2, 3.6 * scale);
+    ctx.strokeStyle = '#fff099';
     ctx.stroke();
   } else {
-    ctx.lineWidth = Math.max(1.8, 2.8 * scale);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.lineWidth = Math.max(1.4, 2.2 * scale);
+    ctx.strokeStyle = pal.glow;
+    ctx.globalAlpha = 0.85;
     ctx.stroke();
   }
 
@@ -774,206 +796,407 @@ function drawCastLandingShadow(ctx, game, toX, toY, scale) {
   ctx.restore();
 }
 
-function drawDropperBlob(ctx, dr, skin, tick, toX, toY, scale) {
-  const dx = toX(dr.x), dy = toY(dr.y + dr.recoilY);
-  const br = 24 * scale;
-
-  ctx.save();
-  ctx.translate(dx, dy);
-  ctx.rotate(dr.tilt * 0.28);
-
-  let bodyCol = skin.body;
-  let deepCol = skin.deep;
-  let hiCol = skin.hi;
+function getHeroSkinPalette(skin, tick) {
+  let body = skin.body || '#18d2ff';
+  let hi = skin.hi || '#9ef7ff';
+  let deep = skin.deep || '#0b68d4';
+  let accent = skin.accent || '#7b55f5';
+  let rim = skin.rim || '#8ef3ff';
   if (skin.hat === 'rainbow') {
     const hue = (tick * 1.4) % 360;
-    bodyCol = `hsl(${hue}, 92%, 62%)`;
-    deepCol = `hsl(${(hue + 35) % 360}, 85%, 44%)`;
-    hiCol = `hsl(${(hue + 320) % 360}, 100%, 88%)`;
+    body = `hsl(${hue}, 92%, 60%)`;
+    deep = `hsl(${(hue + 38) % 360}, 85%, 42%)`;
+    hi = `hsl(${(hue + 320) % 360}, 100%, 88%)`;
+    accent = `hsl(${(hue + 140) % 360}, 92%, 62%)`;
+    rim = '#ffffff';
   }
+  return { body, hi, deep, accent, rim };
+}
 
-  // Tiny cute jelly hands holding the block underneath
-  if (dr.holding) {
-    ctx.fillStyle = bodyCol;
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.ellipse(side * 16 * scale, 18 * scale, 7.2 * scale, 6 * scale, side * 0.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2 * scale;
-      ctx.stroke();
-    }
-  }
+// Helper to map a spring joint (local world px, +y up) through Project Gel volume-preserving squash (isq, sq)
+function rigJointPt(rig, sp, ox, oy, scale) {
+  const sq = rig.sq;
+  const isq = 1 / Math.sqrt(Math.max(0.4, sq));
+  return {
+    x: ox + sp.x * isq * scale,
+    y: oy - sp.y * sq * scale
+  };
+}
 
-  // Squishy recoil-reactive blob body
-  const recoilSq = clamp(dr.recoilY * 0.012, -0.14, 0.16);
-  const breathe = 1 + Math.sin(tick * 0.08) * 0.035 - recoilSq;
-  const g = ctx.createRadialGradient(-7 * scale, -8 * scale, 3 * scale, 0, 2 * scale, br * 1.32);
-  g.addColorStop(0, hiCol);
-  g.addColorStop(0.45, bodyCol);
-  g.addColorStop(1, deepCol);
-
+// Draw a tapered glossy goo capsule (arm or leg) with Fresnel highlight
+function drawGooCapsule(ctx, ax, ay, bx, by, rA, rB, pal, scale) {
+  const dx = bx - ax, dy = by - ay;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len;
+  ctx.save();
+  const g = ctx.createLinearGradient(ax - nx * rA, ay - ny * rA, ax + nx * rA, ay + ny * rA);
+  g.addColorStop(0, pal.hi);
+  g.addColorStop(0.45, pal.body);
+  g.addColorStop(1, pal.deep);
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.ellipse(0, 0, br * 1.18 * breathe, br * 0.94 / breathe, 0, 0, Math.PI * 2);
+  ctx.moveTo(ax + nx * rA, ay + ny * rA);
+  ctx.lineTo(bx + nx * rB, by + ny * rB);
+  ctx.arc(bx, by, rB, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
+  ctx.lineTo(ax - nx * rA, ay - ny * rA);
+  ctx.arc(ax, ay, rA, Math.atan2(-ny, -nx), Math.atan2(ny, nx), false);
+  ctx.closePath();
   ctx.fill();
-  ctx.lineWidth = 2.8 * scale;
-  ctx.strokeStyle = '#ffffff';
+  ctx.strokeStyle = pal.rim;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = Math.max(1.1, 1.8 * scale);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Dangling Project Gel Hero legs (drawn BEHIND the held jelly block for true depth overlap!)
+function drawHeroLegs(ctx, dr, skin, tick, toX, toY, scale) {
+  const rig = dr.rig;
+  if (!rig) return;
+  const ox = toX(dr.x), oy = toY(dr.y + dr.recoilY);
+  const pal = getHeroSkinPalette(skin, tick);
+  const pel = rigJointPt(rig, rig.pelvis, ox, oy, scale);
+  const fL = rigJointPt(rig, rig.footL, ox, oy, scale);
+  const fR = rigJointPt(rig, rig.footR, ox, oy, scale);
+  drawGooCapsule(ctx, pel.x - 8 * scale, pel.y + 4 * scale, fL.x, fL.y, 7.5 * scale, 6.2 * scale, pal, scale);
+  drawGooCapsule(ctx, pel.x + 8 * scale, pel.y + 4 * scale, fR.x, fR.y, 7.5 * scale, 6.2 * scale, pal, scale);
+}
+
+// Draw one seamless tapered curved jelly arm along quadratic Bezier (sh -> el -> fi) with zero elbow seam!
+function drawSeamlessGooArm(ctx, sh, el, fi, rStart, rEnd, pal, scale) {
+  const steps = 10;
+  const lx = [], ly = [], rx = [], ry = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const mt = 1 - t;
+    const x = mt * mt * sh.x + 2 * mt * t * el.x + t * t * fi.x;
+    const y = mt * mt * sh.y + 2 * mt * t * el.y + t * t * fi.y;
+    let tx = 2 * mt * (el.x - sh.x) + 2 * t * (fi.x - el.x);
+    let ty = 2 * mt * (el.y - sh.y) + 2 * t * (fi.y - el.y);
+    const tl = Math.hypot(tx, ty) || 1;
+    tx /= tl; ty /= tl;
+    const nx = -ty, ny = tx;
+    const r = lerp(rStart, rEnd, t);
+    lx.push(x + nx * r); ly.push(y + ny * r);
+    rx.push(x - nx * r); ry.push(y - ny * r);
+  }
+  ctx.save();
+  const g = ctx.createLinearGradient(sh.x, sh.y - rStart, fi.x, fi.y + rEnd);
+  g.addColorStop(0, pal.hi);
+  g.addColorStop(0.42, pal.body);
+  g.addColorStop(1, pal.deep);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(lx[0], ly[0]);
+  for (let i = 1; i <= steps; i++) ctx.lineTo(lx[i], ly[i]);
+  for (let i = steps; i >= 0; i--) ctx.lineTo(rx[i], ry[i]);
+  ctx.closePath();
+  ctx.fill();
+
+  // Soft glossy Fresnel upper-edge highlight along arm curve
+  ctx.strokeStyle = pal.rim;
+  ctx.globalAlpha = 0.70;
+  ctx.lineWidth = Math.max(1.2, 2.0 * scale);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(lx[1], ly[1]);
+  for (let i = 2; i < steps; i++) ctx.lineTo(lx[i], ly[i]);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(rx[1], ry[1]);
+  for (let i = 2; i < steps; i++) ctx.lineTo(rx[i], ry[i]);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Authentic Project Gel Spring-Rigged Hero Blob (round head, soft neck, broad shoulders, seamless curved arms, glowing accent fists, Classic Face)
+function drawDropperBlob(ctx, dr, skin, tick, toX, toY, scale) {
+  const rig = dr.rig;
+  const ox = toX(dr.x), oy = toY(dr.y + dr.recoilY);
+  const pal = getHeroSkinPalette(skin, tick);
+
+  const sq = rig ? rig.sq : 1;
+  const isq = 1 / Math.sqrt(Math.max(0.4, sq));
+  const pel = rig ? rigJointPt(rig, rig.pelvis, ox, oy, scale) : { x: ox, y: oy - 2 * scale };
+  const ch  = rig ? rigJointPt(rig, rig.chest, ox, oy, scale)  : { x: ox, y: oy - 14 * scale };
+  const hd  = rig ? rigJointPt(rig, rig.head, ox, oy, scale)   : { x: ox, y: oy - 32 * scale };
+  const shL = rig ? rigJointPt(rig, rig.shL, ox, oy, scale)    : { x: ox - 17 * scale, y: oy - 15 * scale };
+  const shR = rig ? rigJointPt(rig, rig.shR, ox, oy, scale)    : { x: ox + 17 * scale, y: oy - 15 * scale };
+  const elL = rig ? rigJointPt(rig, rig.elL, ox, oy, scale)    : { x: ox - 32 * scale, y: oy - 4 * scale };
+  const elR = rig ? rigJointPt(rig, rig.elR, ox, oy, scale)    : { x: ox + 32 * scale, y: oy - 4 * scale };
+  const fiL = rig ? rigJointPt(rig, rig.fiL, ox, oy, scale)    : { x: ox - 32 * scale, y: oy + 19 * scale };
+  const fiR = rig ? rigJointPt(rig, rig.fiR, ox, oy, scale)    : { x: ox + 32 * scale, y: oy + 19 * scale };
+
+  ctx.save();
+
+  // 1. Seamless curved elastic goo arms emerging smoothly from broad shoulders (zero elbow notch!)
+  for (const [sh, el, fi] of [[shL, elL, fiL], [shR, elR, fiR]]) {
+    const root = { x: lerp(ch.x, sh.x, 0.72), y: lerp(ch.y - 2 * scale, sh.y, 0.75) };
+    const armLen = Math.hypot(fi.x - root.x, fi.y - root.y) / Math.max(0.25, scale);
+    const thin = clamp(Math.sqrt(38 / Math.max(armLen, 22)), 0.68, 1.0);
+    drawSeamlessGooArm(ctx, root, el, fi, 10.6 * scale, 7.4 * thin * scale, pal, scale);
+  }
+
+  // 2. Iconic Project Gel round-headed, soft-necked, broad-shouldered jelly silhouette (matches pg_home.png!)
+  const headR = 17.4 * scale;
+  const neckW = 14.6 * isq * scale;
+  const chestRx = 23.2 * isq * scale;
+  const pelR = 15.8 * isq * scale;
+  const neckY = lerp(hd.y + headR * 0.56, ch.y - 6 * scale, 0.45);
+
+  // Soft indigo ambient body shadow
+  ctx.save();
+  ctx.fillStyle = 'rgba(11, 52, 138, 0.20)';
+  fillCircle(ctx, ch.x, ch.y + 4 * scale, chestRx * 0.96);
+  ctx.restore();
+
+  // Unified goo silhouette gradient (Project Gel gooShade: bright cyan hi -> electric base -> cool cobalt deep -> bounce!)
+  const bodyG = ctx.createRadialGradient(hd.x - 6 * scale, hd.y - 8 * scale, 3 * scale, ch.x, ch.y + 6 * scale, 45 * scale);
+  bodyG.addColorStop(0, pal.hi);
+  bodyG.addColorStop(0.40, pal.body);
+  bodyG.addColorStop(0.84, pal.deep);
+  bodyG.addColorStop(1, pal.body);
+
+  ctx.fillStyle = bodyG;
+  ctx.beginPath();
+  // Round domed head crown -> right cheek -> soft neck -> broad sloping right shoulder -> plump belly -> pelvis -> mirror left
+  ctx.moveTo(hd.x, hd.y - headR);
+  ctx.bezierCurveTo(hd.x + headR * 0.62, hd.y - headR, hd.x + headR * 1.02, hd.y - headR * 0.52, hd.x + headR * 0.94, hd.y + headR * 0.16);
+  ctx.bezierCurveTo(hd.x + headR * 0.88, neckY - 2 * scale, hd.x + neckW, neckY + 2 * scale, ch.x + chestRx, ch.y - 2 * scale);
+  ctx.bezierCurveTo(ch.x + chestRx * 1.06, ch.y + 10 * scale, pel.x + pelR * 0.92, pel.y + pelR * 0.92, pel.x, pel.y + pelR * 0.84);
+  ctx.bezierCurveTo(pel.x - pelR * 0.92, pel.y + pelR * 0.92, ch.x - chestRx * 1.06, ch.y + 10 * scale, ch.x - chestRx, ch.y - 2 * scale);
+  ctx.bezierCurveTo(hd.x - neckW, neckY + 2 * scale, hd.x - headR * 0.88, neckY - 2 * scale, hd.x - headR * 0.94, hd.y + headR * 0.16);
+  ctx.bezierCurveTo(hd.x - headR * 1.02, hd.y - headR * 0.52, hd.x - headR * 0.62, hd.y - headR, hd.x, hd.y - headR);
+  ctx.closePath();
+  ctx.fill();
+
+  // Luminous Project Gel cyan/pastel Fresnel rim halo + subsurface translucency
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle = pal.rim;
+  ctx.globalAlpha = 0.74;
+  ctx.lineWidth = Math.max(2.6, 5.4 * scale);
   ctx.stroke();
 
-  // Glossy forehead specular shine
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
-  ctx.beginPath();
-  ctx.ellipse(-9 * scale, -10 * scale, 7.8 * scale, 3.6 * scale, -0.35, 0, Math.PI * 2);
-  ctx.fill();
+  const coreG = ctx.createRadialGradient(ch.x, ch.y + 3 * scale, 2, ch.x, ch.y + 2 * scale, 24 * scale);
+  coreG.addColorStop(0, pal.rim);
+  coreG.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.globalAlpha = 0.36;
+  ctx.fillStyle = coreG;
+  fillCircle(ctx, ch.x, ch.y + 2 * scale, 24 * scale);
+  ctx.globalAlpha = 1;
 
-  // Skin hats & accessories!
+  // Twin wet specular highlights (forehead glossy bean + right shoulder wet gleam, exact gooShade look!)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.84)';
+  ctx.beginPath();
+  ctx.ellipse(hd.x - 5.8 * scale, hd.y - 9.2 * scale, 6.4 * scale, 3.0 * scale, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+  ctx.beginPath();
+  ctx.ellipse(ch.x + 11 * scale, ch.y - 4 * scale, 6.4 * scale, 3.1 * scale, 0.42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Crisp outer Fresnel edge highlight
+  ctx.strokeStyle = pal.rim;
+  ctx.globalAlpha = 0.88;
+  ctx.lineWidth = Math.max(1.4, 2.2 * scale);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // 3. Project Gel's iconic plump bulbous glowing ACCENT FISTS (violet #7b55f5 on Classic!) cradling the block!
+  const fistR = (dr.holding ? 11.4 : 12.2) * scale;
+  for (const fi of [fiL, fiR]) {
+    const fg = ctx.createRadialGradient(fi.x - 3.2 * scale, fi.y - 3.8 * scale, 1.6 * scale, fi.x, fi.y, fistR * 1.15);
+    fg.addColorStop(0, '#f4ecff');
+    fg.addColorStop(0.30, pal.accent);
+    fg.addColorStop(1, pal.deep);
+    ctx.fillStyle = fg;
+    fillCircle(ctx, fi.x, fi.y, fistR);
+    ctx.strokeStyle = pal.rim;
+    ctx.globalAlpha = 0.68;
+    ctx.lineWidth = Math.max(1.2, 1.9 * scale);
+    ctx.beginPath();
+    ctx.arc(fi.x, fi.y, fistR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    // Wet fist highlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.beginPath();
+    ctx.ellipse(fi.x - 3.4 * scale, fi.y - 4.0 * scale, 3.6 * scale, 2.1 * scale, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 4. Skin Hats & Accessories anchored to live spring-driven head joint!
+  ctx.save();
+  ctx.translate(hd.x, hd.y);
+  ctx.rotate(dr.tilt * 0.25);
   if (skin.hat === 'chef') {
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#cfe0f5';
-    ctx.lineWidth = 1.8 * scale;
-    fillCircle(ctx, -9 * scale, -26 * scale, 9.5 * scale);
-    fillCircle(ctx, 0, -29 * scale, 11.5 * scale);
-    fillCircle(ctx, 9 * scale, -26 * scale, 9.5 * scale);
-    ctx.fillRect(-14 * scale, -23 * scale, 28 * scale, 8 * scale);
-    ctx.strokeRect(-14 * scale, -23 * scale, 28 * scale, 8 * scale);
+    ctx.lineWidth = 1.6 * scale;
+    fillCircle(ctx, -8 * scale, -21 * scale, 8 * scale);
+    fillCircle(ctx, 0, -24 * scale, 10 * scale);
+    fillCircle(ctx, 8 * scale, -21 * scale, 8 * scale);
+    ctx.fillRect(-12 * scale, -18 * scale, 24 * scale, 7 * scale);
+    ctx.strokeRect(-12 * scale, -18 * scale, 24 * scale, 7 * scale);
   } else if (skin.hat === 'crown') {
-    ctx.fillStyle = '#ffc824';
+    ctx.fillStyle = '#ffc21f';
     ctx.strokeStyle = '#b86c00';
-    ctx.lineWidth = 1.8 * scale;
+    ctx.lineWidth = 1.6 * scale;
     ctx.beginPath();
-    ctx.moveTo(-12 * scale, -17 * scale);
-    ctx.lineTo(-14 * scale, -30 * scale);
-    ctx.lineTo(-5 * scale, -23 * scale);
-    ctx.lineTo(0, -34 * scale);
-    ctx.lineTo(5 * scale, -23 * scale);
-    ctx.lineTo(14 * scale, -30 * scale);
-    ctx.lineTo(12 * scale, -17 * scale);
+    ctx.moveTo(-11 * scale, -13 * scale);
+    ctx.lineTo(-13 * scale, -25 * scale);
+    ctx.lineTo(-4.5 * scale, -19 * scale);
+    ctx.lineTo(0, -29 * scale);
+    ctx.lineTo(4.5 * scale, -19 * scale);
+    ctx.lineTo(13 * scale, -25 * scale);
+    ctx.lineTo(11 * scale, -13 * scale);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#ff4d79';
-    fillCircle(ctx, 0, -22 * scale, 2.5 * scale);
+    ctx.fillStyle = '#ff4fa8';
+    fillCircle(ctx, 0, -18 * scale, 2.3 * scale);
   } else if (skin.hat === 'cat') {
     for (const side of [-1, 1]) {
-      ctx.fillStyle = bodyCol;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2 * scale;
+      ctx.fillStyle = pal.body;
+      ctx.strokeStyle = pal.rim;
+      ctx.lineWidth = 1.8 * scale;
       ctx.beginPath();
-      ctx.moveTo(side * 8 * scale, -17 * scale);
-      ctx.lineTo(side * 19 * scale, -32 * scale);
-      ctx.lineTo(side * 22 * scale, -12 * scale);
+      ctx.moveTo(side * 6 * scale, -12 * scale);
+      ctx.lineTo(side * 15 * scale, -26 * scale);
+      ctx.lineTo(side * 17 * scale, -7 * scale);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#ffb5cf';
       ctx.beginPath();
-      ctx.moveTo(side * 11 * scale, -17 * scale);
-      ctx.lineTo(side * 18 * scale, -27 * scale);
-      ctx.lineTo(side * 19 * scale, -14 * scale);
+      ctx.moveTo(side * 8.5 * scale, -12 * scale);
+      ctx.lineTo(side * 14.5 * scale, -21 * scale);
+      ctx.lineTo(side * 14.5 * scale, -9 * scale);
       ctx.closePath();
       ctx.fill();
     }
   } else if (skin.hat === 'astro') {
-    ctx.strokeStyle = 'rgba(215, 245, 255, 0.92)';
+    ctx.strokeStyle = 'rgba(215, 245, 255, 0.94)';
     ctx.fillStyle = 'rgba(215, 245, 255, 0.16)';
-    ctx.lineWidth = 2.6 * scale;
+    ctx.lineWidth = 2.4 * scale;
     ctx.beginPath();
-    ctx.arc(0, -1 * scale, br * 1.40, 0, Math.PI * 2);
+    ctx.arc(0, 0, 21.5 * scale, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.strokeStyle = '#ffe066';
     ctx.beginPath();
-    ctx.moveTo(0, -br * 1.40);
-    ctx.lineTo(0, -br * 1.78);
+    ctx.moveTo(0, -21.5 * scale);
+    ctx.lineTo(0, -29 * scale);
     ctx.stroke();
-    ctx.fillStyle = '#ff5e8a';
-    fillCircle(ctx, 0, -br * 1.82, 4 * scale);
+    ctx.fillStyle = '#ff4fa8';
+    fillCircle(ctx, 0, -30 * scale, 3.6 * scale);
   } else if (skin.hat === 'rainbow') {
     ctx.fillStyle = '#ffffff';
-    drawSparkleStar(ctx, -20 * scale, -20 * scale, 5.5 * scale, tick * 0.05);
-    drawSparkleStar(ctx, 22 * scale, -18 * scale, 4.5 * scale, -tick * 0.06);
+    drawSparkleStar(ctx, -18 * scale, -18 * scale, 5 * scale, tick * 0.05);
+    drawSparkleStar(ctx, 19 * scale, -15 * scale, 4.2 * scale, -tick * 0.06);
   }
 
-  // Expressive Eyes: happy ^ ^ on Perfect, blink, wide worried on heavy lean, look down after drop!
-  const lookX = clamp(dr.vx / 220, -1, 1) * 3.5 * scale;
-  const lookY = dr.lookY * 3.0 * scale;
-  const eyeR = (dr.worry > 0.45 ? 4.9 : 4.2) * scale;
+  // 5. Authentic Project Gel Classic Face (#1c1626 tall vertical oval eyes + crisp white glints + cute smile!)
+  const ink = '#1c1626';
+  const lookX = clamp(dr.vx / 240, -1, 1) * 2.6 * scale;
+  const lookY = dr.lookY * 2.2 * scale;
+  const isHurt = rig && rig.hurtTimer > 0;
+  const isHappy = !isHurt && dr.happyTimer > 0;
+  const isSleep = !isHurt && !isHappy && rig && rig.sleep > 0.5;
+  const isWorry = !isHurt && !isHappy && !isSleep && dr.worry > 0.45;
+
   for (const side of [-1, 1]) {
-    const ex = side * 9 * scale + lookX;
-    const ey = 0.5 * scale;
-    if (dr.happyTimer > 0) {
-      ctx.strokeStyle = '#14325c';
-      ctx.lineWidth = 2.6 * scale;
+    const ex = side * 6.4 * scale + lookX;
+    const ey = -1.5 * scale + lookY * 0.35;
+    if (isHurt) {
+      // Classic Project Gel wince (> <)
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.3 * scale;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(ex, ey + 2 * scale, 4.2 * scale, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.moveTo(ex - side * 3.2 * scale, ey - 2.6 * scale);
+      ctx.lineTo(ex + side * 2.4 * scale, ey);
+      ctx.lineTo(ex - side * 3.2 * scale, ey + 2.6 * scale);
       ctx.stroke();
-    } else if (dr.blinking > 0) {
-      ctx.strokeStyle = '#14325c';
+    } else if (isHappy) {
+      // Happy grin ^ ^
+      ctx.strokeStyle = ink;
       ctx.lineWidth = 2.4 * scale;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(ex - 4 * scale, ey);
-      ctx.lineTo(ex + 4 * scale, ey);
+      ctx.arc(ex, ey + 1.8 * scale, 3.6 * scale, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.stroke();
+    } else if (isSleep || dr.blinking > 0) {
+      // Blink / sleepy closed curve
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.2 * scale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(ex, ey - 0.5 * scale, 3.2 * scale, 0.15 * Math.PI, 0.85 * Math.PI);
       ctx.stroke();
     } else {
+      // Signature Project Gel dark glossy vertical oval eye (10g-face.js: rx=0.10, ry=0.155) + white glint!
+      const rx = (isWorry ? 3.4 : 2.9) * scale;
+      const ry = (isWorry ? 4.9 : 4.4) * scale;
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#ffffff';
-      fillCircle(ctx, ex, ey, eyeR * 1.30);
-      ctx.fillStyle = '#14325c';
-      fillCircle(ctx, ex + lookX * 0.25, ey + lookY * 0.45, eyeR * 0.88);
-      ctx.fillStyle = '#ffffff';
-      fillCircle(ctx, ex - 1.4 * scale, ey - 1.5 * scale, 1.6 * scale);
-      fillCircle(ctx, ex + 1.4 * scale, ey + 1.4 * scale, 0.9 * scale);
+      fillCircle(ctx, ex - 0.9 * scale, ey - 1.5 * scale, 1.25 * scale);
     }
   }
 
-  // Cheerful grin OR holding-breath O-mouth!
-  ctx.strokeStyle = '#14325c';
-  ctx.lineWidth = 2.1 * scale;
+  // Mouth (exact Project Gel Classic curved smile / O-worry / sleepy breathing bubble)
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.0 * scale;
   ctx.lineCap = 'round';
-  if (dr.worry > 0.45 && dr.happyTimer <= 0) {
+  if (isWorry) {
+    ctx.fillStyle = '#5a0f1c';
     ctx.beginPath();
-    ctx.arc(lookX * 0.5, 8.8 * scale, 3.1 * scale, 0, Math.PI * 2);
-    ctx.stroke();
-    // Animated blue nervous sweat drop!
-    const swY = -12 * scale + ((tick * 0.22) % 10) * scale;
-    ctx.fillStyle = '#7ce4ff';
-    ctx.beginPath();
-    ctx.moveTo(22 * scale, swY - 5 * scale);
-    ctx.quadraticCurveTo(26 * scale, swY + 2 * scale, 22 * scale, swY + 4 * scale);
-    ctx.quadraticCurveTo(18 * scale, swY + 2 * scale, 22 * scale, swY - 5 * scale);
+    ctx.ellipse(lookX * 0.5, 5.2 * scale, 2.3 * scale, 3.0 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
+    // Animated blue nervous sweat drop!
+    const swY = -10 * scale + ((tick * 0.22) % 9) * scale;
+    ctx.fillStyle = '#8ef3ff';
+    ctx.beginPath();
+    ctx.moveTo(16 * scale, swY - 4.5 * scale);
+    ctx.quadraticCurveTo(19.5 * scale, swY + 1.5 * scale, 16 * scale, swY + 3.5 * scale);
+    ctx.quadraticCurveTo(12.5 * scale, swY + 1.5 * scale, 16 * scale, swY - 4.5 * scale);
+    ctx.fill();
+  } else if (isSleep) {
+    const bubR = (2.8 + Math.sin(tick * 0.05) * 1.6) * scale;
+    ctx.fillStyle = 'rgba(200, 245, 255, 0.65)';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.2 * scale;
+    ctx.beginPath();
+    ctx.arc(lookX * 0.5 + 3 * scale, 5.5 * scale, bubR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   } else {
     ctx.beginPath();
-    ctx.arc(lookX * 0.5, 6.2 * scale, 4.4 * scale, 0.18, Math.PI - 0.18);
+    ctx.arc(lookX * 0.5, 2.8 * scale, 3.8 * scale, 0.16 * Math.PI, 0.84 * Math.PI);
     ctx.stroke();
   }
 
-  // Rosy cheeks
-  ctx.fillStyle = 'rgba(255, 110, 155, 0.45)';
-  ctx.beginPath();
-  ctx.ellipse(-16 * scale, 5 * scale, 4.4 * scale, 2.6 * scale, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(16 * scale, 5 * scale, 4.4 * scale, 2.6 * scale, 0, 0, Math.PI * 2);
-  ctx.fill();
-
+  ctx.restore();
   ctx.restore();
 }
 
 function drawNextBubble(ctx, dr, theme, toX, toY, scale) {
   if (!dr.next) return;
   const dx = toX(dr.x), dy = toY(dr.y + dr.recoilY);
-  const bx = dx + 60 * scale, by = dy - 16 * scale;
+  const bx = dx + 60 * scale, by = dy - 38 * scale;
   const r = 23 * scale;
 
   ctx.save();
   ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
-  fillCircle(ctx, dx + 32 * scale, dy - 4 * scale, 4 * scale);
-  fillCircle(ctx, dx + 41 * scale, dy - 9 * scale, 5.5 * scale);
+  fillCircle(ctx, dx + 28 * scale, dy - 26 * scale, 4 * scale);
+  fillCircle(ctx, dx + 38 * scale, dy - 31 * scale, 5.5 * scale);
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
   fillCircle(ctx, bx, by, r);
   ctx.strokeStyle = '#8ec4fa';
   ctx.lineWidth = 2.4 * scale;
@@ -1145,9 +1368,10 @@ function renderGame(ctx, canvas, game) {
   // 8. Subtle cast landing shadow on top of stack
   drawCastLandingShadow(ctx, game, toX, toY, baseScale);
 
-  // 9. Dropper blob + held block + next preview bubble
+  // 9. Project Gel Hero Blob (legs behind held block, torso + elastic arms + glowing fists cradling front!)
   if (game.state === 'run' || game.state === 'home') {
     const dr = game.dropper;
+    drawHeroLegs(ctx, dr, skin, tick, toX, toY, baseScale);
     if (dr.holding) {
       const spec = dr.holding;
       const ring = rotateRing(SHAPES[spec.shape].ring, spec.rotSteps);

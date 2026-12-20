@@ -4,6 +4,125 @@
 // ============================================================
 const PERFECT_TOL_RATIO = 0.145;
 
+// Project Gel damped spring joint (modeled directly on Spring3 in projectgel/src/07-hero.js)
+function makeSpring2(rx, ry, k, z, inertia) {
+  return {
+    rx, ry, x: rx, y: ry, vx: 0, vy: 0, tx: rx, ty: ry,
+    k, c: 2 * z * Math.sqrt(k), inertia
+  };
+}
+
+function stepSpring2(sp, dt, ax, ay) {
+  const fx = sp.k * (sp.tx - sp.x) - sp.c * sp.vx - ax * sp.inertia;
+  const fy = sp.k * (sp.ty - sp.y) - sp.c * sp.vy - ay * sp.inertia;
+  sp.vx += fx * dt;
+  sp.vy += fy * dt;
+  sp.x += sp.vx * dt;
+  sp.y += sp.vy * dt;
+}
+
+function createHeroRig() {
+  return {
+    time: 0,
+    sq: 1,
+    sqV: 0,
+    hurtTimer: 0,
+    sleep: 0,
+    bubbleTimer: 2.5,
+    pelvis: makeSpring2(0, 2, 420, 0.62, 0.015),
+    chest:  makeSpring2(0, 14, 260, 0.42, 0.036),
+    head:   makeSpring2(0, 32, 170, 0.34, 0.062),
+    footL:  makeSpring2(-9.5, -14, 280, 0.45, 0.052),
+    footR:  makeSpring2(9.5, -14, 280, 0.45, 0.052),
+    shL:    makeSpring2(-17, 15, 300, 0.50, 0.036),
+    shR:    makeSpring2(17, 15, 300, 0.50, 0.036),
+    elL:    makeSpring2(-32, 4, 220, 0.45, 0.048),
+    elR:    makeSpring2(32, 4, 220, 0.45, 0.048),
+    fiL:    makeSpring2(-32, -21, 180, 0.38, 0.062),
+    fiR:    makeSpring2(32, -21, 180, 0.38, 0.062)
+  };
+}
+
+function resetHeroRig(rig) {
+  rig.sq = 1;
+  rig.sqV = 0;
+  rig.hurtTimer = 0;
+  rig.sleep = 0;
+  for (const k of ['pelvis', 'chest', 'head', 'footL', 'footR', 'shL', 'shR', 'elL', 'elR', 'fiL', 'fiR']) {
+    const sp = rig[k];
+    sp.x = sp.tx = sp.rx;
+    sp.y = sp.ty = sp.ry;
+    sp.vx = sp.vy = 0;
+  }
+}
+
+function getHeldBlockHalfW(spec) {
+  if (!spec) return 30;
+  const ring = rotateRing(SHAPES[spec.shape].ring, spec.rotSteps);
+  let minX = Infinity, maxX = -Infinity;
+  for (let i = 0; i < ring.length; i += 2) {
+    const x = ring[i];
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+  }
+  return (maxX - minX) * 0.5;
+}
+
+function stepHeroRig(dr, dt, isHomeIdle, ax, ay) {
+  const r = dr.rig;
+  r.time += dt;
+  if (r.hurtTimer > 0) r.hurtTimer = Math.max(0, r.hurtTimer - dt);
+
+  const breathe = Math.sin(r.time * Math.PI * 2 / 3.4);
+  const bob = Math.sin(r.time * 2.4) * 1.4;
+  const swingKick = clamp(-dr.vx * 0.035, -10, 10);
+
+  // Spine targets (y up in world px relative to dr.y)
+  r.pelvis.tx = 0;
+  r.pelvis.ty = 2 + bob * 0.6;
+  r.chest.tx = swingKick * 0.25;
+  r.chest.ty = 14 + bob + breathe * 1.1;
+  r.head.tx = swingKick * 0.45;
+  r.head.ty = 32 + bob * 1.2 + breathe * 1.4;
+
+  // Dangling gel legs kick subtly out of phase as the hero glides overhead
+  const kickA = Math.sin(r.time * 4.2) * 3.5;
+  r.footL.tx = -9.5 + swingKick * 0.85;
+  r.footL.ty = -14 + kickA;
+  r.footR.tx = 9.5 + swingKick * 0.85;
+  r.footR.ty = -14 - kickA;
+
+  // Elastic arms arch smoothly out from broad shoulders to cradle the held block with big glowing accent fists,
+  // or fling cheerfully outward right after releasing a block!
+  const hold = dr.holding;
+  const gripHalfW = hold ? clamp(getHeldBlockHalfW(hold) * 0.78, 22, 46) : 35;
+  const fistY = hold ? -21 : (10 + Math.sin(r.time * 5) * 3);
+  const elX = hold ? (gripHalfW * 0.92 + 9) : 29;
+  const elY = hold ? 4 : 11;
+
+  r.shL.tx = -17 + swingKick * 0.22; r.shL.ty = 15 + bob;
+  r.shR.tx =  17 + swingKick * 0.22; r.shR.ty = 15 + bob;
+  r.elL.tx = -elX + swingKick * 0.35; r.elL.ty = elY + bob;
+  r.elR.tx =  elX + swingKick * 0.35; r.elR.ty = elY + bob;
+  r.fiL.tx = -gripHalfW; r.fiL.ty = fistY;
+  r.fiR.tx =  gripHalfW; r.fiR.ty = fistY;
+
+  const lax = clamp(ax, -900, 900);
+  const lay = clamp(ay, -900, 900);
+  for (const k of ['pelvis', 'chest', 'head', 'footL', 'footR', 'shL', 'shR', 'elL', 'elR', 'fiL', 'fiR']) {
+    stepSpring2(r[k], dt, lax, lay);
+  }
+
+  // Global volume-preserving squash spring (exact Project Gel constants: k=170, z=0.32)
+  const sk = 170, sc2 = 2 * 0.32 * Math.sqrt(sk);
+  r.sqV += (sk * (1 - r.sq) - sc2 * r.sqV) * dt;
+  r.sq = clamp(r.sq + r.sqV * dt, 0.65, 1.40);
+
+  // Subtle idle dozing on Home screen after ~9s (classic Project Gel charm!)
+  const wantSleep = isHomeIdle ? 1 : 0;
+  r.sleep += (wantSleep - r.sleep) * Math.min(1, dt * (wantSleep ? 2.5 : 10));
+}
+
 function createGameState(save) {
   return {
     save: save || defaultSave(),
@@ -16,11 +135,12 @@ function createGameState(save) {
     world: createPhysicsWorld(),
     // Live shop preview overrides (shown only while browsing Shop)
     preview: { theme: null, skin: null, world: null },
-    // Dropper
+    // Dropper (full Project Gel spring-rigged Hero Blob!)
     dropper: {
       x: 0,
       y: DROP_CLEARANCE,
       vx: 0,
+      prevVx: 0,
       phase: 0,
       amp: 125,
       speed: 1.40,
@@ -35,7 +155,8 @@ function createGameState(save) {
       next: null,
       cooldown: 0,
       waitingBlockId: -1,
-      worry: 0           // 0..1 when tower leans hard ("holding breath" + sweat drop!)
+      worry: 0,          // 0..1 when tower leans hard ("holding breath" + sweat drop!)
+      rig: createHeroRig()
     },
     // Run metrics
     hearts: 3,
@@ -297,6 +418,7 @@ function startRun(game, opts = {}) {
   dr.phase = 0;
   dr.x = 0;
   dr.vx = 0;
+  dr.prevVx = 0;
   dr.y = DROP_CLEARANCE;
   dr.amp = 125;
   dr.speed = 1.40 * (game.challenge ? game.challenge.speedMult : 1.0);
@@ -308,6 +430,7 @@ function startRun(game, opts = {}) {
   dr.cooldown = 0;
   dr.waitingBlockId = -1;
   dr.worry = 0;
+  resetHeroRig(dr.rig);
   dr.holding = generateNextBlockSpec(game, 1);
   dr.next = generateNextBlockSpec(game, 2);
 
@@ -335,14 +458,14 @@ function setupHomeShowcase(game) {
   game.rings.length = 0;
   game.popups.length = 0;
   game.toastTimer = 0;
+  game.homeTimer = 0;
   initSprinkles(game);
 
   const demoSpecs = [
     { shape: 'bar',  rotSteps: 0, colorIdx: 0, special: 'normal', x: 0,  y: 22 },
     { shape: 'cube', rotSteps: 0, colorIdx: 1, special: 'normal', x: -3, y: 80 },
     { shape: 'cube', rotSteps: 0, colorIdx: 1, special: 'normal', x: 4,  y: 154 },
-    { shape: 'bar',  rotSteps: 0, colorIdx: 2, special: 'normal', x: -2, y: 212 },
-    { shape: 'dome', rotSteps: 0, colorIdx: 3, special: 'normal', x: 2,  y: 262 }
+    { shape: 'dome', rotSteps: 0, colorIdx: 2, special: 'normal', x: -1, y: 214 }
   ];
   for (const sp of demoSpecs) {
     const b = createSoftBlock(game.world, sp);
@@ -355,24 +478,28 @@ function setupHomeShowcase(game) {
   game.world.trunk.omega = 0.28;
 
   const dr = game.dropper;
-  dr.phase = 0.4;
-  dr.y = 435;
-  dr.amp = 105;
-  dr.speed = 1.15;
+  dr.phase = 0.38;
+  dr.x = Math.sin(0.38) * 90;
+  dr.vx = 0;
+  dr.prevVx = 0;
+  dr.y = 365;
+  dr.amp = 90;
+  dr.speed = 1.12;
   dr.recoilY = 0;
   dr.recoilVy = 0;
   dr.lookY = 0;
   dr.happyTimer = 0;
   dr.worry = 0;
+  resetHeroRig(dr.rig);
   dr.holding = { shape: 'cube', special: 'normal', colorIdx: 0, rotSteps: 0 };
-  dr.next = { shape: 'dome', special: 'normal', colorIdx: 2, rotSteps: 0 };
+  dr.next = { shape: 'dome', special: 'normal', colorIdx: 3, rotSteps: 0 };
 
-  game.cam.x = 75;
-  game.cam.y = 210;
-  game.cam.zoom = 0.92;
-  game.cam.targetX = 75;
-  game.cam.targetY = 210;
-  game.cam.targetZoom = 0.92;
+  game.cam.x = 185;
+  game.cam.y = 148;
+  game.cam.zoom = 0.76;
+  game.cam.targetX = 185;
+  game.cam.targetY = 148;
+  game.cam.targetZoom = 0.76;
   game.cam.shake = 0;
   setGameState(game, 'home');
 }
@@ -413,9 +540,14 @@ function triggerDrop(game) {
   dr.holding = null;
   dr.waitingBlockId = blk.id;
   dr.cooldown = 0.22;
-  // Cheerful upward recoil pop when releasing a jelly block!
+  // Cheerful Project Gel elastic squash pop & outward arm fling on release!
   dr.recoilVy = 155;
   dr.lookY = 1.0;
+  dr.rig.sqV += 2.6;
+  dr.rig.fiL.vx -= 140;
+  dr.rig.fiR.vx += 140;
+  dr.rig.fiL.vy += 120;
+  dr.rig.fiR.vy += 120;
 
   if (game.world.gelLockDrops > 0) {
     game.world.gelLockDrops--;
@@ -568,6 +700,7 @@ function stepHomeTick(game, dt = PHYS_DT) {
 
   const dr = game.dropper;
   const prevX = dr.x;
+  dr.prevVx = dr.vx;
   dr.phase += dr.speed * dt;
   dr.x = Math.sin(dr.phase) * dr.amp;
   dr.vx = (dr.x - prevX) / dt;
@@ -575,6 +708,9 @@ function stepHomeTick(game, dt = PHYS_DT) {
   dr.blinkTimer -= dt;
   if (dr.blinkTimer <= 0) { dr.blinking = 0.14; dr.blinkTimer = 2.6; }
   if (dr.blinking > 0) dr.blinking = Math.max(0, dr.blinking - dt);
+
+  const ax = (dr.vx - dr.prevVx) / dt;
+  stepHeroRig(dr, dt, game.homeTimer > 9.0, ax, 0);
 
   for (let i = 0; i < game.sprinkles.length; i++) {
     const sp = game.sprinkles[i];
@@ -672,6 +808,7 @@ function stepGameTick(game, dt = PHYS_DT) {
         const coinBonus = 5 + Math.min(10, game.perfectStreak * 2);
         game.coinsEarned += coinBonus;
         dr.happyTimer = 0.65;
+        dr.rig.sqV += 2.0;
         game.hitstop = Math.max(game.hitstop, 0.022);
         spawnRing(game, b.cx, b.minY + 12, '#ffe866', 96);
         spawnRing(game, b.cx, b.minY + 12, '#ffffff', 64);
@@ -687,6 +824,7 @@ function stepGameTick(game, dt = PHYS_DT) {
           game.gelLockWave = 1.0;
           game.hitstop = 0.036;
           dr.happyTimer = 1.1;
+          dr.rig.sqV += 2.8;
           spawnRing(game, b.cx, b.cy, '#6ef7ff', 158);
           spawnStars(game, b.cx, b.cy, 22);
           spawnPopup(game, b.cx, b.maxY + 48, '✦ GEL LOCK!', '#7cf8ff', 1.35);
@@ -706,6 +844,8 @@ function stepGameTick(game, dt = PHYS_DT) {
         if (!ev.wasSettled) {
           game.hearts = Math.max(0, game.hearts - 1);
           game.heartFlash = 1.0;
+          dr.rig.hurtTimer = 0.65;
+          dr.rig.sqV -= 2.4;
           game.cam.shake = 10;
           if (typeof AUDIO !== 'undefined') AUDIO.play('hurt');
           if (game.hearts <= 0) {
@@ -739,6 +879,7 @@ function stepGameTick(game, dt = PHYS_DT) {
     if (!game.passedBestLive && prevBest >= 5 && game.peakHeightM > prevBest) {
       game.passedBestLive = true;
       dr.happyTimer = 1.2;
+      dr.rig.sqV += 2.2;
       spawnStars(game, 0, settledTop.y + 30, 26);
       spawnPopup(game, 0, settledTop.y + 52, '🏆 NEW BEST!', '#ffe866', 1.38);
       if (typeof AUDIO !== 'undefined') AUDIO.play('milestone');
@@ -781,6 +922,7 @@ function stepGameTick(game, dt = PHYS_DT) {
     game.hintPulse += dt * 4.5;
 
     // Spring-damper recoil hop on dropper
+    const prevRecVy = dr.recoilVy;
     dr.recoilVy += (-140 * dr.recoilY - 14 * dr.recoilVy) * dt;
     dr.recoilY += dr.recoilVy * dt;
 
@@ -790,6 +932,7 @@ function stepGameTick(game, dt = PHYS_DT) {
         dr.holding = dr.next;
         dr.next = generateNextBlockSpec(game, game.blocksDropped + 2);
         dr.waitingBlockId = -1;
+        dr.rig.sqV -= 1.2; // soft catch squash when gripping the next block!
       }
     }
 
@@ -801,6 +944,7 @@ function stepGameTick(game, dt = PHYS_DT) {
     dr.amp = clamp(125 + hM * 1.35, 125, 215);
 
     const prevX = dr.x;
+    dr.prevVx = dr.vx;
     dr.phase += dr.speed * dt;
     dr.x = world.platformX + Math.sin(dr.phase) * dr.amp;
     dr.vx = (dr.x - prevX) / dt;
@@ -808,6 +952,9 @@ function stepGameTick(game, dt = PHYS_DT) {
 
     const desiredDropY = Math.max(DROP_CLEARANCE, displayTopY + DROP_CLEARANCE);
     dr.y += (desiredDropY - dr.y) * Math.min(1, dt * 6.0);
+
+    // Step Project Gel damped spring rig!
+    stepHeroRig(dr, dt, false, (dr.vx - dr.prevVx) / dt, (dr.recoilVy - prevRecVy) / dt);
 
     // Expressive worry + subtle tension wobble cue when tower leans hard
     const leanRatio = clamp(Math.abs(world.trunk.angle) / 0.25, 0, 1);
@@ -827,6 +974,7 @@ function stepGameTick(game, dt = PHYS_DT) {
     game.cam.targetY = Math.max(150, displayTopY + 46);
     game.cam.targetZoom = clamp(1.0 - (displayTopY / 2400) * 0.28, 0.72, 1.0);
   } else if (game.state === 'collapse' || game.state === 'win_anim') {
+    stepHeroRig(dr, dt, false, 0, 0);
     game.collapseTimer += dt;
     const spanY = Math.max(360, game.peakHeightPx + 220);
     game.cam.targetX = world.platformX * 0.3 + 95;
