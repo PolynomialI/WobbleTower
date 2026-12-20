@@ -5,7 +5,7 @@
 Round 3 aligned **blob physics, blob art, GUI art/style, and vision** directly with sibling repo `projectgel` (`05-glsl.js` `gooShade`, `07-hero.js` spring-joint Hero rig, `10-data.js` skins, `10g-face.js` Classic Face, and `src/index.html` open-stage sky GUI). All builds are verified in headless Google Chrome across **32/32** automated checks + **24/24** challenges proven solvable at **3★**, visually inspected across 12 desktop/mobile screenshots, and committed cleanly on `main`.
 
 ## Completed
-- **Plan & Architecture (`PLAN.md`):** Documented assumptions, core loop, 120 Hz Shape-Matched PBD + swaying trunk math, block/special specs, height difficulty curve, screen list, all 24 challenges, and verification checklist.
+- **Plan, Handoffs & Architecture (`HANDOFF.md`, `docs/wobble-tower-handoff.md`, `PLAN.md`):** Preserved the verbatim original brief (`docs/wobble-tower-handoff.md`), documented full architecture/assumptions/24-challenge design (`PLAN.md`), and added an AI continuation guide (`HANDOFF.md`) with Project Gel physics/art/GUI invariants and a prioritized P0–P4 polish backlog.
 - **Custom 120 Hz Soft-Body Stack & Project Gel Spring-Rigged Hero Physics (`src/02-physics.js`, `src/03-game.js`):**
   - 2D polar-decomposition shape matching + exact signed-area preservation (vertical squash produces horizontal jelly bulge) + perimeter edge smoothing.
   - Concavity-immune SAT-guided facing-edge contact solver with Coulomb friction tuned to the moving-platform reference frame (`world.platformVx`).
