@@ -1097,3 +1097,96 @@ function stepPhysics(world, dt = PHYS_DT) {
   // Freeze lowest settled block into swaying trunk when stack grows tall
   freezeLowestBlockIntoTrunk(world);
 }
+
+// Lightweight deep copy of physics world for pre-drop Continue (+1 Heart) restore
+function snapshotWorld(world) {
+  return {
+    tick: world.tick,
+    nextId: world.nextId,
+    platformX: world.platformX,
+    platformVx: world.platformVx,
+    platformAmp: world.platformAmp,
+    platformFreq: world.platformFreq,
+    windForce: world.windForce,
+    windTarget: world.windTarget,
+    gelLockTimer: world.gelLockTimer,
+    gelLockDrops: world.gelLockDrops,
+    trunk: {
+      angle: world.trunk.angle * 0.35, // gently stabilized on restore
+      omega: 0,
+      cos: Math.cos(world.trunk.angle * 0.35),
+      sin: Math.sin(world.trunk.angle * 0.35),
+      mass: world.trunk.mass,
+      comLocalX: world.trunk.comLocalX,
+      comLocalY: world.trunk.comLocalY,
+      inertia: world.trunk.inertia,
+      collapsed: false,
+      collapseDir: 0,
+      blocks: world.trunk.blocks.map(tb => ({
+        ...tb,
+        lx: new Float64Array(tb.lx),
+        ly: new Float64Array(tb.ly),
+        wx: new Float64Array(tb.wx),
+        wy: new Float64Array(tb.wy),
+        oWx: new Float64Array(tb.oWx),
+        oWy: new Float64Array(tb.oWy),
+        bondedIds: tb.bondedIds.slice()
+      }))
+    },
+    blocks: world.blocks.map(b => ({
+      ...b,
+      rest: new Float64Array(b.rest),
+      edgeLen: new Float64Array(b.edgeLen),
+      px: new Float64Array(b.px),
+      py: new Float64Array(b.py),
+      ox: new Float64Array(b.ox),
+      oy: new Float64Array(b.oy),
+      vx: new Float64Array(b.n), // calm velocities on revive
+      vy: new Float64Array(b.n),
+      bondedIds: b.bondedIds.slice()
+    })),
+    bonds: world.bonds.map(bd => ({ ...bd }))
+  };
+}
+
+function restoreWorldSnapshot(world, snap) {
+  if (!snap) return;
+  world.tick = snap.tick;
+  world.nextId = snap.nextId;
+  world.platformX = snap.platformX;
+  world.platformVx = 0;
+  world.platformAmp = snap.platformAmp;
+  world.platformFreq = snap.platformFreq;
+  world.windForce = snap.windForce * 0.3;
+  world.windTarget = snap.windTarget * 0.3;
+  world.gelLockTimer = Math.max(snap.gelLockTimer, 3.0); // brief stabilizing aura on revive
+  world.gelLockDrops = Math.max(snap.gelLockDrops, 1);
+  world.events.length = 0;
+  world.trunk = {
+    ...snap.trunk,
+    blocks: snap.trunk.blocks.map(tb => ({
+      ...tb,
+      lx: new Float64Array(tb.lx),
+      ly: new Float64Array(tb.ly),
+      wx: new Float64Array(tb.wx),
+      wy: new Float64Array(tb.wy),
+      oWx: new Float64Array(tb.oWx),
+      oWy: new Float64Array(tb.oWy),
+      bondedIds: tb.bondedIds.slice()
+    }))
+  };
+  world.blocks = snap.blocks.map(b => ({
+    ...b,
+    rest: new Float64Array(b.rest),
+    edgeLen: new Float64Array(b.edgeLen),
+    px: new Float64Array(b.px),
+    py: new Float64Array(b.py),
+    ox: new Float64Array(b.ox),
+    oy: new Float64Array(b.oy),
+    vx: new Float64Array(b.n),
+    vy: new Float64Array(b.n),
+    bondedIds: b.bondedIds.slice()
+  }));
+  world.bonds = snap.bonds.map(bd => ({ ...bd }));
+  updateTrunkWorldVerts(world);
+}

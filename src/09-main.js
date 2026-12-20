@@ -1,7 +1,8 @@
 // ============================================================
-// Entry Point, Fixed-Timestep Loop & Deterministic Test Hook
+// Boot Sequence, Main Loop & Deterministic Verification Hook
 // ============================================================
-const GAME = createGameState();
+const SAVE = loadSave();
+const GAME = createGameState(SAVE);
 const canvas = $('game');
 const ctx = canvas.getContext('2d');
 
@@ -9,24 +10,21 @@ let lastTime = 0;
 let accum = 0;
 let manualMode = false;
 
-startSliceRun(GAME, 1337);
+GAME.onStateChange = () => syncScreens(GAME);
 
-function onDropAction(e) {
-  if (e && e.cancelable) e.preventDefault();
-  if (GAME.state === 'results') {
-    startSliceRun(GAME, GAME.seed + 1);
-    return;
+async function boot() {
+  await portalInit();
+  // Re-load save in case CrazyGames Data module holds cloud progress
+  if (PORTAL.data) {
+    Object.assign(GAME.save, loadSave());
   }
-  triggerDrop(GAME);
+  AUDIO.syncSettings(GAME.save);
+  bindUi(GAME);
+  setupHomeShowcase(GAME);
+  syncScreens(GAME);
+  portalLoaded();
+  requestAnimationFrame(frame);
 }
-
-window.addEventListener('pointerdown', onDropAction, { passive: false });
-window.addEventListener('keydown', e => {
-  if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') {
-    if (e.repeat) return;
-    onDropAction(e);
-  }
-});
 
 function frame(now) {
   if (!manualMode) {
@@ -40,20 +38,31 @@ function frame(now) {
       accum -= PHYS_DT;
       steps++;
     }
+    updateHudLive(GAME);
     renderGame(ctx, canvas, GAME);
   }
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
 
-// Deterministic test & tuning hook
+boot();
+
+// Deterministic test, bot, save & portal verification hook
 window.__WT = {
   game: GAME,
+  portal: PORTAL,
+  audio: AUDIO,
+  ui: UI,
   setManual(on) { manualMode = !!on; },
-  start(seed) { startSliceRun(GAME, seed); },
+  start(seedOrOpts) {
+    if (typeof seedOrOpts === 'number') startRun(GAME, { mode: 'endless', seed: seedOrOpts });
+    else startRun(GAME, seedOrOpts || { mode: 'endless' });
+  },
+  home() { UI.subScreen = null; setupHomeShowcase(GAME); syncScreens(GAME); },
+  openSub(sub) { UI.subScreen = sub; syncScreens(GAME); },
   drop() { return triggerDrop(GAME); },
   step(ticks = 1) {
     for (let i = 0; i < ticks; i++) stepGameTick(GAME, PHYS_DT);
+    updateHudLive(GAME);
   },
   render() { renderGame(ctx, canvas, GAME); },
   snapshot() {
@@ -61,6 +70,7 @@ window.__WT = {
     return {
       tick: w.tick,
       state: GAME.state,
+      mode: GAME.mode,
       hearts: GAME.hearts,
       heightM: GAME.heightM,
       peakHeightM: GAME.peakHeightM,
@@ -70,8 +80,12 @@ window.__WT = {
       trunkCount: w.trunk.blocks.length,
       bonds: w.bonds.length,
       trunkAngleDeg: +(w.trunk.angle * 180 / Math.PI).toFixed(2),
+      windForce: +w.windForce.toFixed(1),
       perfects: GAME.totalPerfects,
       gelLocks: GAME.gelLocks,
+      coinsEarned: GAME.coinsEarned,
+      starsEarned: GAME.starsEarned,
+      won: GAME.won,
       failReason: GAME.failReason
     };
   }
