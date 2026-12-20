@@ -66,8 +66,10 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   color: #2c92ff;
   -webkit-text-stroke: 8px #fff; paint-order: stroke fill;
   text-shadow: 0 6px 0 rgba(16, 72, 152, 0.32);
+  animation: titleBob 2.8s ease-in-out infinite;
 }
 .game-title span { display: block; color: #ff5b99; }
+@keyframes titleBob { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-3px) scale(1.02, 0.98); } }
 
 .jelly {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -193,8 +195,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .hearts {
   display: inline-flex; align-items: center; gap: 3px;
   padding: 6px 11px; border-radius: 999px; background: rgba(255,255,255,0.94);
-  box-shadow: 0 3px 0 #9cc6f5;
+  box-shadow: 0 3px 0 #9cc6f5; transition: transform 0.14s, background 0.14s;
 }
+.hearts.hurt { background: #ffe0e6; transform: scale(1.12); box-shadow: 0 3px 0 #ff7a92; }
 .heart { font-size: 20px; line-height: 1; transition: transform 0.2s, opacity 0.2s; }
 .heart.on { color: #ff4567; }
 .heart.off { color: #cbd9ec; transform: scale(0.82); opacity: 0.65; }
@@ -283,6 +286,10 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   transition: transform 0.14s;
 }
 .chal-card:hover:not(:disabled) { transform: translateY(-2px); background: #e3f0ff; }
+.chal-card.tier-1:not(.locked) { border-color: #7ee3b0; }
+.chal-card.tier-2:not(.locked) { border-color: #7ac4ff; }
+.chal-card.tier-3:not(.locked) { border-color: #b79eff; }
+.chal-card.tier-4:not(.locked) { border-color: #ffca63; }
 .chal-card.locked { opacity: 0.45; cursor: default; }
 .chal-card.perfect { border-color: #ffd147; background: #fffbef; }
 .ch-num { font-size: 19px; font-weight: 700; line-height: 1; }
@@ -317,18 +324,19 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   overflow-y: auto; padding: 2px 2px 6px;
 }
 .shop-card {
-  display: grid; justify-items: center; gap: 6px;
-  padding: 11px 8px; border-radius: 18px;
+  display: grid; justify-items: center; gap: 5px;
+  padding: 10px 8px; border-radius: 18px;
   background: var(--card-2); color: var(--ink);
   border: 2px solid var(--card-edge); box-shadow: inset 0 -4px 0 var(--card-edge);
   transition: transform 0.14s;
 }
 .shop-card:hover { transform: translateY(-2px); }
 .shop-card.equipped { border-color: var(--mint); background: #eefdf4; box-shadow: inset 0 -4px 0 #b8f0d0; }
-.shop-card.unaffordable { opacity: 0.72; }
+.shop-card.previewing { border-color: var(--sky); background: #e8f4ff; box-shadow: inset 0 -4px 0 #a3d2ff; }
+.shop-card.unaffordable { opacity: 0.78; }
 .swatch-row { display: flex; gap: 4px; }
-.swatch-row i { width: 18px; height: 18px; border-radius: 6px; border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
-.skin-dot { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 3px 6px rgba(0,0,0,0.18); }
+.swatch-row i { width: 20px; height: 20px; border-radius: 7px; border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.16); }
+.skin-svg { width: 52px; height: 44px; filter: drop-shadow(0 3px 3px rgba(15,48,110,0.18)); }
 .world-bar { width: 76px; height: 28px; border-radius: 10px; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.18); }
 .shop-nm { font-size: 15px; font-weight: 700; }
 .shop-tag {
@@ -625,18 +633,23 @@ function makeRectRing(w, h, nx, ny) {
 }
 
 function makeDomeRing(w, h) {
-  const pts = [];
+  // Dessert flan / gumdrop silhouette: wide flat base, smooth curved shoulders,
+  // and a rounded ~42% crown so dead-center drops can perch while off-center hits slide!
   const hw = w * 0.5;
-  const baseY = -h * 0.42;
-  const archH = h;
-  for (let i = 0; i < 3; i++) {
-    pts.push(-hw + (w * i) / 3, baseY);
-  }
-  const arcSteps = 8;
-  for (let i = 0; i < arcSteps; i++) {
-    const a = (Math.PI * i) / arcSteps;
-    pts.push(Math.cos(a) * hw, baseY + Math.sin(a) * archH);
-  }
+  const baseY = -h * 0.44;
+  const topY = baseY + h;
+  const pts = [
+    -hw, baseY,
+    -hw * 0.34, baseY,
+     hw * 0.34, baseY,
+     hw, baseY,
+     hw * 0.90, baseY + h * 0.44,
+     hw * 0.68, baseY + h * 0.82,
+     hw * 0.42, topY,
+    -hw * 0.42, topY,
+    -hw * 0.68, baseY + h * 0.82,
+    -hw * 0.90, baseY + h * 0.44
+  ];
   return centerRing(pts);
 }
 
@@ -645,7 +658,12 @@ function makeRoundRing(d, n = 10) {
   const r = d * 0.5;
   for (let i = 0; i < n; i++) {
     const a = (Math.PI * 2 * i) / n;
-    pts.push(Math.cos(a) * r, Math.sin(a) * r);
+    const sa = Math.sin(a);
+    let x = Math.cos(a) * r * 1.04;
+    // Plump mochi-bun silhouette: rounded sides that roll if off-center, gentle ~29px pad on poles
+    if (Math.abs(sa) > 0.9) x *= 1.45;
+    const y = sa * r * 0.85;
+    pts.push(x, y);
   }
   return centerRing(pts);
 }
@@ -684,17 +702,17 @@ function rotateRing(ring, rotSteps) {
 const SHAPES = {
   cube:  { id: 'cube',  name: 'Cube',  w: 74,  h: 74, ring: makeRectRing(74, 74, 2, 2),   rotations: [0] },
   bar:   { id: 'bar',   name: 'Bar',   w: 128, h: 42, ring: makeRectRing(128, 42, 4, 2),  rotations: [0, 1] },
-  dome:  { id: 'dome',  name: 'Dome',  w: 94,  h: 54, ring: makeDomeRing(94, 54),         rotations: [0, 1, 2, 3] },
-  round: { id: 'round', name: 'Round', w: 58,  h: 58, ring: makeRoundRing(58, 10),        rotations: [0] }
+  dome:  { id: 'dome',  name: 'Dome',  w: 94,  h: 54, ring: makeDomeRing(94, 54),         rotations: [0, 2] },
+  round: { id: 'round', name: 'Round', w: 64,  h: 56, ring: makeRoundRing(62, 10),        rotations: [0] }
 };
 
 // Material properties tuned for 120 Hz shape-matched PBD
 const SPECIALS = {
   normal:   { id: 'normal',   mass: 1.0,  stiff: 0.28, areaStiff: 0.65, edgeStiff: 0.55, deformDamp: 10.5, friction: 0.78, bounce: 0.05, gravScale: 1.0,  swayBoost: 1.0 },
   heavy:    { id: 'heavy',    mass: 2.1,  stiff: 0.52, areaStiff: 0.80, edgeStiff: 0.72, deformDamp: 15.0, friction: 0.88, bounce: 0.01, gravScale: 1.18, swayBoost: 1.0 },
-  bouncy:   { id: 'bouncy',   mass: 0.88, stiff: 0.22, areaStiff: 0.65, edgeStiff: 0.45, deformDamp: 4.5,  friction: 0.62, bounce: 0.44, gravScale: 1.0,  swayBoost: 1.06 },
+  bouncy:   { id: 'bouncy',   mass: 0.88, stiff: 0.23, areaStiff: 0.65, edgeStiff: 0.48, deformDamp: 6.2,  friction: 0.65, bounce: 0.36, gravScale: 1.0,  swayBoost: 1.05 },
   sticky:   { id: 'sticky',   mass: 1.05, stiff: 0.30, areaStiff: 0.65, edgeStiff: 0.55, deformDamp: 12.0, friction: 0.96, bounce: 0.01, gravScale: 1.0,  swayBoost: 0.90 },
-  slippery: { id: 'slippery', mass: 0.95, stiff: 0.34, areaStiff: 0.68, edgeStiff: 0.60, deformDamp: 9.5,  friction: 0.11, bounce: 0.04, gravScale: 1.0,  swayBoost: 1.0 },
+  slippery: { id: 'slippery', mass: 0.95, stiff: 0.34, areaStiff: 0.68, edgeStiff: 0.60, deformDamp: 9.5,  friction: 0.15, bounce: 0.04, gravScale: 1.0,  swayBoost: 1.0 },
   balloon:  { id: 'balloon',  mass: 0.42, stiff: 0.24, areaStiff: 0.70, edgeStiff: 0.48, deformDamp: 7.5,  friction: 0.66, bounce: 0.14, gravScale: 0.46, swayBoost: 1.55 }
 };
 
@@ -811,35 +829,35 @@ const SLICE_COLORS = THEMES[0].colors.map(c => c.base);
 const CHALLENGES = [
   // Tier 1: Sweet Basics (1-6)
   { id: 1,  tier: 1, name: 'First Taste',     seed: 101, targetHeight: 10, maxBlocks: 8,  shapes: ['cube', 'bar'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 0.92, icons: ['cap'] },
-  { id: 2,  tier: 1, name: 'Steady Hands',    seed: 102, targetHeight: 14, maxBlocks: 9,  shapes: ['cube', 'bar'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.0,  icons: ['cap'] },
-  { id: 3,  tier: 1, name: 'Color Glue',      seed: 103, targetHeight: 15, maxBlocks: 12, shapes: ['cube', 'bar', 'dome'], allowRot: 0, colorCount: 2, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.0, minBonds3: 4, icons: ['bond'] },
+  { id: 2,  tier: 1, name: 'Steady Hands',    seed: 102, targetHeight: 13, maxBlocks: 10, shapes: ['cube', 'bar'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.0,  icons: ['cap'] },
+  { id: 3,  tier: 1, name: 'Color Glue',      seed: 103, targetHeight: 14, maxBlocks: 12, shapes: ['cube', 'bar', 'dome'], allowRot: 0, colorCount: 2, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.0, minBonds3: 4, icons: ['bond'] },
   { id: 4,  tier: 1, name: 'Plank Stack',     seed: 104, targetHeight: 16, maxBlocks: 0,  shapes: ['bar'], allowRot: 1, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.04, icons: ['bar'] },
-  { id: 5,  tier: 1, name: 'Moving Tray',     seed: 105, targetHeight: 14, maxBlocks: 0,  shapes: ['cube', 'bar'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 58, platformFreq: 0.72, windMax: 0, speedMult: 0.96, icons: ['move'] },
-  { id: 6,  tier: 1, name: 'Light Breeze',    seed: 106, targetHeight: 16, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 135, speedMult: 1.0, icons: ['wind'] },
+  { id: 5,  tier: 1, name: 'Moving Tray',     seed: 105, targetHeight: 14, maxBlocks: 0,  shapes: ['cube', 'bar'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 55, platformFreq: 0.70, windMax: 0, speedMult: 0.96, icons: ['move'] },
+  { id: 6,  tier: 1, name: 'Light Breeze',    seed: 106, targetHeight: 16, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 120, speedMult: 1.0, icons: ['wind'] },
 
   // Tier 2: Jelly Craft (7-12)
-  { id: 7,  tier: 2, name: 'Honey Trap',      seed: 207, targetHeight: 18, maxBlocks: 0,  shapes: ['cube', 'dome', 'bar'], allowRot: 2, colorCount: 4, specialPool: ['sticky'], specialChance: 0.45, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.05, icons: ['sticky'] },
+  { id: 7,  tier: 2, name: 'Honey Trap',      seed: 207, targetHeight: 16, maxBlocks: 0,  shapes: ['cube', 'dome', 'bar'], allowRot: 1, colorCount: 4, specialPool: ['sticky'], specialChance: 0.50, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.05, icons: ['sticky'] },
   { id: 8,  tier: 2, name: 'Heavy Anchor',    seed: 208, targetHeight: 18, maxBlocks: 0,  shapes: ['cube', 'bar'], allowRot: 1, colorCount: 4, specialPool: ['heavy'], specialChance: 0.42, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.06, icons: ['heavy'] },
-  { id: 9,  tier: 2, name: 'Bouncy Castle',   seed: 209, targetHeight: 18, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 0, colorCount: 4, specialPool: ['bouncy'], specialChance: 0.50, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.05, icons: ['bouncy'] },
-  { id: 10, tier: 2, name: 'Dome Parade',     seed: 210, targetHeight: 17, maxBlocks: 0,  shapes: ['dome', 'cube'], allowRot: 2, colorCount: 3, specialPool: ['sticky'], specialChance: 0.18, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.06, icons: ['dome'] },
-  { id: 11, tier: 2, name: 'Tall & Narrow',   seed: 211, targetHeight: 22, maxBlocks: 10, shapes: ['bar', 'cube'], allowRot: 2, colorCount: 3, specialPool: ['sticky'], specialChance: 0.22, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.05, icons: ['cap', 'bar'] },
+  { id: 9,  tier: 2, name: 'Bouncy Castle',   seed: 209, targetHeight: 18, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 0, colorCount: 4, specialPool: ['bouncy'], specialChance: 0.48, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.05, icons: ['bouncy'] },
+  { id: 10, tier: 2, name: 'Dome Parade',     seed: 210, targetHeight: 15, maxBlocks: 0,  shapes: ['dome', 'cube'], allowRot: 1, colorCount: 3, specialPool: ['sticky'], specialChance: 0.25, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.04, icons: ['dome'] },
+  { id: 11, tier: 2, name: 'Tall & Narrow',   seed: 211, targetHeight: 18, maxBlocks: 12, shapes: ['bar', 'cube'], allowRot: 2, colorCount: 3, specialPool: ['sticky'], specialChance: 0.24, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.05, icons: ['cap', 'bar'] },
   { id: 12, tier: 2, name: 'Perfect Rhythm',  seed: 212, targetHeight: 16, maxBlocks: 12, shapes: ['cube', 'bar'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.12, minPerf3: 3, icons: ['perf'] },
 
   // Tier 3: Wobble Mastery (13-18)
-  { id: 13, tier: 3, name: 'Ice Rink',        seed: 313, targetHeight: 18, maxBlocks: 0,  shapes: ['cube', 'bar'], allowRot: 1, colorCount: 4, specialPool: ['slippery'], specialChance: 0.52, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.08, icons: ['ice'] },
-  { id: 14, tier: 3, name: 'Cloud Nine',      seed: 314, targetHeight: 22, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['balloon'], specialChance: 0.45, platformAmp: 0, platformFreq: 0, windMax: 95, speedMult: 1.08, icons: ['balloon'] },
-  { id: 15, tier: 3, name: 'Fast Swing',      seed: 315, targetHeight: 20, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['heavy', 'sticky'], specialChance: 0.20, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.42, icons: ['fast'] },
-  { id: 16, tier: 3, name: 'Conveyor Cake',   seed: 316, targetHeight: 20, maxBlocks: 0,  shapes: ['bar', 'cube'], allowRot: 1, colorCount: 4, specialPool: ['sticky', 'heavy'], specialChance: 0.24, platformAmp: 82, platformFreq: 0.92, windMax: 0, speedMult: 1.08, icons: ['move', 'bar'] },
-  { id: 17, tier: 3, name: 'Sprinkle Storm',  seed: 317, targetHeight: 20, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['heavy', 'balloon'], specialChance: 0.28, platformAmp: 0, platformFreq: 0, windMax: 245, speedMult: 1.10, icons: ['wind'] },
-  { id: 18, tier: 3, name: 'Marble Run',      seed: 318, targetHeight: 16, maxBlocks: 0,  shapes: ['round', 'bar', 'cube'], allowRot: 0, colorCount: 3, specialPool: ['sticky', 'bouncy'], specialChance: 0.42, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.08, icons: ['round', 'sticky'] },
+  { id: 13, tier: 3, name: 'Ice Rink',        seed: 313, targetHeight: 18, maxBlocks: 0,  shapes: ['cube', 'bar'], allowRot: 1, colorCount: 4, specialPool: ['slippery'], specialChance: 0.50, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.08, icons: ['ice'] },
+  { id: 14, tier: 3, name: 'Cloud Nine',      seed: 314, targetHeight: 19, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['balloon'], specialChance: 0.42, platformAmp: 0, platformFreq: 0, windMax: 85, speedMult: 1.06, icons: ['balloon'] },
+  { id: 15, tier: 3, name: 'Fast Swing',      seed: 315, targetHeight: 20, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['heavy', 'sticky'], specialChance: 0.22, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.40, icons: ['fast'] },
+  { id: 16, tier: 3, name: 'Conveyor Cake',   seed: 316, targetHeight: 18, maxBlocks: 0,  shapes: ['bar', 'cube'], allowRot: 1, colorCount: 4, specialPool: ['sticky', 'heavy'], specialChance: 0.28, platformAmp: 70, platformFreq: 0.80, windMax: 0, speedMult: 1.06, icons: ['move', 'bar'] },
+  { id: 17, tier: 3, name: 'Sprinkle Storm',  seed: 317, targetHeight: 19, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['heavy', 'sticky'], specialChance: 0.30, platformAmp: 0, platformFreq: 0, windMax: 190, speedMult: 1.08, icons: ['wind'] },
+  { id: 18, tier: 3, name: 'Marble Run',      seed: 318, targetHeight: 14, maxBlocks: 0,  shapes: ['round', 'bar', 'cube'], allowRot: 0, colorCount: 3, specialPool: ['sticky', 'bouncy'], specialChance: 0.45, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.06, icons: ['round', 'sticky'] },
 
   // Tier 4: Master Confectioner (19-24)
-  { id: 19, tier: 4, name: 'Glacier Gale',    seed: 419, targetHeight: 20, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['slippery', 'heavy'], specialChance: 0.50, platformAmp: 0, platformFreq: 0, windMax: 225, speedMult: 1.12, icons: ['ice', 'wind'] },
-  { id: 20, tier: 4, name: 'Tight Budget',    seed: 420, targetHeight: 26, maxBlocks: 14, shapes: ['bar', 'cube', 'dome'], allowRot: 2, colorCount: 4, specialPool: ['heavy', 'sticky'], specialChance: 0.30, platformAmp: 0, platformFreq: 0, windMax: 90, speedMult: 1.15, icons: ['cap'] },
-  { id: 21, tier: 4, name: 'Floating Circus', seed: 421, targetHeight: 24, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome', 'round'], allowRot: 1, colorCount: 4, specialPool: ['balloon', 'bouncy'], specialChance: 0.55, platformAmp: 66, platformFreq: 0.85, windMax: 110, speedMult: 1.12, icons: ['balloon', 'move'] },
-  { id: 22, tier: 4, name: 'Vertical Limit',  seed: 422, targetHeight: 24, maxBlocks: 0,  shapes: ['bar'], allowRot: 2, colorCount: 4, specialPool: ['sticky', 'slippery'], specialChance: 0.32, platformAmp: 74, platformFreq: 0.88, windMax: 180, speedMult: 1.15, icons: ['bar', 'move', 'wind'] },
-  { id: 23, tier: 4, name: 'Sweet Chaos',     seed: 423, targetHeight: 28, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome', 'round'], allowRot: 2, colorCount: 4, specialPool: ['heavy', 'bouncy', 'sticky', 'slippery', 'balloon'], specialChance: 0.52, platformAmp: 0, platformFreq: 0, windMax: 185, speedMult: 1.28, icons: ['fast', 'wind'] },
-  { id: 24, tier: 4, name: 'Grand Anthology', seed: 424, targetHeight: 35, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome', 'round'], allowRot: 2, colorCount: 4, specialPool: ['heavy', 'bouncy', 'sticky', 'slippery', 'balloon'], specialChance: 0.45, platformAmp: 72, platformFreq: 0.82, windMax: 215, speedMult: 1.22, icons: ['move', 'wind', 'fast'] }
+  { id: 19, tier: 4, name: 'Glacier Gale',    seed: 419, targetHeight: 18, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['slippery', 'heavy'], specialChance: 0.45, platformAmp: 0, platformFreq: 0, windMax: 175, speedMult: 1.10, icons: ['ice', 'wind'] },
+  { id: 20, tier: 4, name: 'Tight Budget',    seed: 420, targetHeight: 20, maxBlocks: 14, shapes: ['bar', 'cube', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['heavy', 'sticky'], specialChance: 0.32, platformAmp: 0, platformFreq: 0, windMax: 85, speedMult: 1.12, icons: ['cap'] },
+  { id: 21, tier: 4, name: 'Floating Circus', seed: 421, targetHeight: 20, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['balloon', 'bouncy', 'sticky'], specialChance: 0.48, platformAmp: 58, platformFreq: 0.76, windMax: 95, speedMult: 1.08, icons: ['balloon', 'move'] },
+  { id: 22, tier: 4, name: 'Vertical Limit',  seed: 422, targetHeight: 20, maxBlocks: 0,  shapes: ['bar'], allowRot: 1, colorCount: 4, specialPool: ['sticky', 'slippery'], specialChance: 0.36, platformAmp: 62, platformFreq: 0.78, windMax: 145, speedMult: 1.12, icons: ['bar', 'move', 'wind'] },
+  { id: 23, tier: 4, name: 'Sweet Chaos',     seed: 423, targetHeight: 22, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome', 'round'], allowRot: 1, colorCount: 4, specialPool: ['heavy', 'bouncy', 'sticky', 'slippery', 'balloon'], specialChance: 0.45, platformAmp: 0, platformFreq: 0, windMax: 155, speedMult: 1.22, icons: ['fast', 'wind'] },
+  { id: 24, tier: 4, name: 'Grand Anthology', seed: 424, targetHeight: 24, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome', 'round'], allowRot: 1, colorCount: 4, specialPool: ['heavy', 'bouncy', 'sticky', 'slippery', 'balloon'], specialChance: 0.42, platformAmp: 60, platformFreq: 0.74, windMax: 165, speedMult: 1.18, icons: ['move', 'wind', 'fast'] }
 ];
 
 function getChallengeById(id) {
@@ -1159,9 +1177,9 @@ function resolveVertexVsFacingEdges(
   const rdx = (ax + dAx - aOx) - (t0 * (bx[i0] + dB0x - bOx[i0]) + t1 * (bx[i1] + dB1x - bOx[i1]));
   const rdy = (ay + dAy - aOy) - (t0 * (by[i0] + dB0y - bOy[i0]) + t1 * (by[i1] + dB1y - bOy[i1]));
   const slide = rdx * bestEx + rdy * bestEy;
-  const maxF = mu * bestPen * 1.15;
+  const maxF = mu * bestPen * 2.2;
   const fMag = clamp(slide, -maxF, maxF);
-  const fCorr = (fMag * 0.8) / denom;
+  const fCorr = (fMag * 0.92) / denom;
 
   out.dAx = dAx - bestEx * fCorr * wA;
   out.dAy = dAy - bestEy * fCorr * wA;
@@ -1591,10 +1609,10 @@ function stepPhysics(world, dt = PHYS_DT) {
     const cBase = 2 * zeta * effInertia * omega0 * Math.sqrt(lockMult);
 
     // Eccentric off-center stacking bends the tower toward the heavy side
-    const leanSens = Math.max(68, 128 - totalCount * 0.75);
-    const leanTorque = -kBase * (eccX / leanSens) * 0.92;
-    const windTorque = -world.windForce * kBase * 0.00055 * swayMult;
-    const platAccelKick = -world.platformVx * effInertia * 0.00035;
+    const leanSens = Math.max(72, 132 - totalCount * 0.72);
+    const leanTorque = -kBase * (eccX / leanSens) * 0.88;
+    const windTorque = -world.windForce * kBase * 0.00028 * swayMult;
+    const platAccelKick = -world.platformVx * effInertia * 0.00016;
 
     if (!tr.collapsed) {
       const torque = -kBase * tr.angle - cBase * tr.omega + leanTorque + windTorque + platAccelKick;
@@ -1639,7 +1657,7 @@ function stepPhysics(world, dt = PHYS_DT) {
     if (b.squashFlash > 0) b.squashFlash = Math.max(0, b.squashFlash - dt * 3.2);
 
     const gAcc = GRAVITY * b.gravScale;
-    const windAcc = (b.falling ? world.windForce * 0.55 : world.windForce * 0.42) * b.swayBoost * b.invMass;
+    const windAcc = (b.falling ? world.windForce * 0.50 : world.windForce * 0.14) * b.swayBoost * b.invMass;
     const n = b.n, px = b.px, py = b.py, ox = b.ox, oy = b.oy, vx = b.vx, vy = b.vy;
     for (let i = 0; i < n; i++) {
       ox[i] = px[i];
@@ -1856,16 +1874,23 @@ function stepPhysics(world, dt = PHYS_DT) {
       // Bouncy special springs upward slightly on first 1-2 impacts
       if (b.bouncesLeft > 0 && impactSpeed > 130) {
         b.bouncesLeft--;
-        const kick = Math.min(300, impactSpeed * b.bounce);
-        for (let i = 0; i < n; i++) vy[i] = Math.max(vy[i], kick);
+        const kick = Math.min(255, impactSpeed * b.bounce);
+        for (let i = 0; i < n; i++) {
+          vx[i] = lerp(vx[i], world.platformVx, 0.38);
+          vy[i] = Math.max(vy[i], kick);
+        }
         vcy = Math.max(vcy, kick);
         b.falling = true;
+        // Subtle downward squash kick into supporting block below
+        applySupportRipple(world, b, impactSpeed * 0.45);
         world.events.push({ type: 'bounce', block: b, x: b.cx, y: b.minY, speed: impactSpeed });
       } else {
         // Absorb impact energy cleanly into juicy jelly squash rather than launching back up
         for (let i = 0; i < n; i++) {
           if (vy[i] > 20) vy[i] *= 0.25;
         }
+        // Transmit a juicy jelly ripple down into the top 2-3 blocks below!
+        applySupportRipple(world, b, impactSpeed * (b.specialId === 'heavy' ? 1.45 : 0.85));
         world.events.push({
           type: 'land',
           block: b,
@@ -1876,6 +1901,11 @@ function stepPhysics(world, dt = PHYS_DT) {
           supportW: b.supportW
         });
       }
+    }
+
+    // Slippery ice-skid visual spark event when sliding laterally on a tilted block
+    if (b.specialId === 'slippery' && b.supported && !b.falling && Math.abs(vcx - world.platformVx) > 28 && (world.tick % 6 === 0)) {
+      world.events.push({ type: 'skid', x: b.cx, y: b.minY + 2, vx: vcx });
     }
 
     // Recompute rigid linear & angular velocity for selective deformation damping
@@ -1898,13 +1928,14 @@ function stepPhysics(world, dt = PHYS_DT) {
     const dampLin = b.supported ? Math.exp(-2.2 * dt) : 0.9995;
     const dampAng = b.supported ? Math.exp(-5.5 * dt) : 0.999;
 
+    const baseVx = b.supported ? world.platformVx : 0;
     for (let i = 0; i < n; i++) {
       const rx = px[i] - b.cx, ry = py[i] - b.cy;
       const vrx = vcx - omega * ry;
       const vry = vcy + omega * rx;
       const dvx = (vx[i] - vrx) * dampDeform;
       const dvy = (vy[i] - vry) * dampDeform;
-      const vrxD = vcx * dampLin - (omega * dampAng) * ry;
+      const vrxD = baseVx + (vcx - baseVx) * dampLin - (omega * dampAng) * ry;
       const vryD = vcy * dampLin + (omega * dampAng) * rx;
       vx[i] = vrxD + dvx;
       vy[i] = vryD + dvy;
@@ -2040,10 +2071,87 @@ function restoreWorldSnapshot(world, snap) {
   updateTrunkWorldVerts(world);
 }
 
+// Send a palpable downward squash + outward horizontal jelly bulge down the top 2-3 blocks below a landing
+function applySupportRipple(world, landedBlock, strength) {
+  const pulse = clamp(strength / 520, 0.2, 1.35);
+  for (let i = 0; i < world.blocks.length; i++) {
+    const o = world.blocks[i];
+    if (o.id === landedBlock.id || o.falling) continue;
+    const dy = landedBlock.cy - o.cy;
+    if (dy <= 10 || dy > 210) continue;
+    const falloff = (1 - dy / 220) * pulse;
+    const n = o.n;
+    o.squashFlash = Math.max(o.squashFlash, falloff * 0.75);
+    for (let k = 0; k < n; k++) {
+      const rx = o.px[k] - o.cx;
+      const ry = o.py[k] - o.cy;
+      // Vertical compression + outward horizontal jelly jiggle!
+      o.vy[k] -= (ry > 0 ? 58 : 20) * falloff;
+      o.vx[k] += (rx >= 0 ? 1 : -1) * 42 * falloff;
+    }
+  }
+}
+
+// Break the upper portion of the frozen trunk into live tumbling soft blocks on collapse
+// so tall towers buckle, bend, and splat comically instead of tipping like one stiff stick!
+function shatterTrunkForCollapse(world, dir) {
+  const tr = world.trunk;
+  const popCount = Math.min(7, tr.blocks.length);
+  for (let p = 0; p < popCount; p++) {
+    const tb = tr.blocks.pop();
+    if (!tb) break;
+    const shape = SHAPES[tb.shapeId] || SHAPES.cube;
+    const mat = SPECIALS[tb.specialId] || SPECIALS.normal;
+    const rest = rotateRing(shape.ring, tb.rotSteps || 0);
+    const n = tb.n;
+    const px = new Float64Array(tb.wx);
+    const py = new Float64Array(tb.wy);
+    const ox = new Float64Array(tb.wx);
+    const oy = new Float64Array(tb.wy);
+    const vx = new Float64Array(n);
+    const vy = new Float64Array(n);
+    const edgeLen = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      edgeLen[i] = Math.hypot(rest[j * 2] - rest[i * 2], rest[j * 2 + 1] - rest[i * 2 + 1]);
+      const scatter = (popCount - p) * 26;
+      vx[i] = dir * (95 + scatter) + ((i % 2 ? 1 : -1) * 18);
+      vy[i] = 40 + (popCount - p) * 14;
+    }
+    const blk = {
+      id: tb.id,
+      shapeId: tb.shapeId,
+      specialId: tb.specialId,
+      colorIdx: tb.colorIdx,
+      rotSteps: tb.rotSteps || 0,
+      n, rest, edgeLen,
+      areaRest: Math.abs(polyArea(rest, n)),
+      px, py, ox, oy, vx, vy,
+      cx: tb.cx, cy: tb.cy,
+      angle: tr.angle, cos: tr.cos, sin: tr.sin,
+      minX: tb.minX, maxX: tb.maxX, minY: tb.minY, maxY: tb.maxY,
+      restW: Math.max(40, tb.maxX - tb.minX),
+      restH: Math.max(36, tb.maxY - tb.minY),
+      mass: mat.mass, invMass: 1 / mat.mass,
+      stiff: mat.stiff, areaStiff: mat.areaStiff, edgeStiff: mat.edgeStiff,
+      deformDamp: mat.deformDamp, friction: mat.friction, bounce: 0.25,
+      gravScale: mat.gravScale, swayBoost: mat.swayBoost,
+      falling: false, landed: true, settled: false, settleTimer: 0, age: 5,
+      supported: false, supportId: -1, supportX: 0, supportW: 100,
+      bouncesLeft: 0, perfectAwarded: true, gelLocked: false,
+      squashPeak: 0, squashFlash: 0.6, bondedIds: []
+    };
+    world.blocks.push(blk);
+  }
+  // Drop bonds referencing shattered blocks so they fly free dramatically
+  world.bonds.length = 0;
+  recomputeTrunkMassProps(world);
+}
+
 // ---- 03-game.js ----
 // ============================================================
 // Core Game State: Endless, Daily Tower, 24 Challenges, Wind,
-// Perfect Streaks, Gel Lock, Sprinkles, Rewards & Home Demo
+// Perfect Streaks, Gel Lock, Impact Juice, Sprinkles & Shop Preview
 // ============================================================
 const PERFECT_TOL_RATIO = 0.145;
 
@@ -2057,6 +2165,8 @@ function createGameState(save) {
     seed: 1337,
     rng: createRng(1337),
     world: createPhysicsWorld(),
+    // Live shop preview overrides (shown only while browsing Shop)
+    preview: { theme: null, skin: null, world: null },
     // Dropper
     dropper: {
       x: 0,
@@ -2066,24 +2176,31 @@ function createGameState(save) {
       amp: 125,
       speed: 1.40,
       tilt: 0,
+      recoilY: 0,        // playful upward recoil hop on drop!
+      recoilVy: 0,
+      lookY: 0,          // eyes look down at falling block
+      happyTimer: 0,     // happy ^ ^ eyes on Perfect / Gel Lock
       blinkTimer: 2.0,
       blinking: 0,
       holding: null,
       next: null,
       cooldown: 0,
       waitingBlockId: -1,
-      worry: 0 // 0..1 when tower leans hard ("holding its breath"!)
+      worry: 0           // 0..1 when tower leans hard ("holding breath" + sweat drop!)
     },
     // Run metrics
     hearts: 3,
     maxHearts: 3,
+    heartFlash: 0,
     heightM: 0,
     peakHeightM: 0,
     peakHeightPx: 0,
     peakSettledCount: 0,
+    passedBestLive: false,
+    nextMilestoneM: 15,
     blocksDropped: 0,
     blocksStacked: 0,
-    maxBlocks: 0,        // >0 in block-limited challenges
+    maxBlocks: 0,
     perfectStreak: 0,
     bestStreak: 0,
     totalPerfects: 0,
@@ -2098,6 +2215,8 @@ function createGameState(save) {
     adDoubled: false,
     collapseTimer: 0,
     failReason: '',
+    hitstop: 0,
+    gelLockWave: 0,      // 0..1 shimmer wave traveling down the top blocks
     // Wind scheduler
     windMax: 0,
     windTimer: 2.0,
@@ -2113,13 +2232,25 @@ function createGameState(save) {
     // Effects (pooled / capped)
     particles: [],
     rings: [],
-    popups: [],      // compact icon/number bursts (+5, x3, ★) — never text tutorials
-    sprinkles: [],   // drifting wind sprinkles (visual-only wind indicator)
+    popups: [],
+    sprinkles: [],
     firstDropHint: true,
     hintPulse: 0,
     homeTimer: 0,
+    toastTimer: 0,
+    toastText: '',
     onStateChange: null
   };
+}
+
+function getActiveTheme(game) {
+  return getThemeById((game.state === 'home' && game.preview.theme) || game.save.theme);
+}
+function getActiveSkin(game) {
+  return getSkinById((game.state === 'home' && game.preview.skin) || game.save.skin);
+}
+function getActiveWorld(game) {
+  return getWorldById((game.state === 'home' && game.preview.world) || game.save.world);
 }
 
 function getHeldBlockHalfH(spec) {
@@ -2133,24 +2264,19 @@ function getHeldBlockHalfH(spec) {
   return (maxY - minY) * 0.5;
 }
 
-// Deterministic block generator matching height curve (Endless/Daily) or Challenge recipe
 function generateNextBlockSpec(game, blockNum) {
   const rng = game.rng;
   const ch = game.mode === 'challenge' ? game.challenge : null;
 
   if (ch) {
     let shape = rng.pick(ch.shapes);
-    // Guarantee clean opening foundation on block 1 when wide shapes exist
     if (blockNum === 1 && ch.shapes.includes('bar')) shape = 'bar';
     else if (blockNum === 1 && ch.shapes.includes('cube')) shape = 'cube';
 
     let rotSteps = 0;
     if (blockNum > 1 && ch.allowRot > 0) {
       if (shape === 'bar' && rng.next() < (ch.allowRot >= 2 ? 0.42 : 0.25)) rotSteps = 1;
-      if (shape === 'dome') {
-        if (ch.allowRot >= 2 && rng.next() < 0.45) rotSteps = rng.pick([1, 2, 3]);
-        else if (ch.allowRot === 1 && rng.next() < 0.25) rotSteps = rng.pick([1, 3]);
-      }
+      if (shape === 'dome' && rng.next() < (ch.allowRot >= 2 ? 0.32 : 0.18)) rotSteps = 2;
     }
 
     let special = 'normal';
@@ -2162,7 +2288,7 @@ function generateNextBlockSpec(game, blockNum) {
     return { shape, special, colorIdx, rotSteps };
   }
 
-  // Endless & Daily Tower progression curve by approximate height / block number
+  // Endless & Daily Tower height-scaled progression curve
   const hM = Math.max(game.peakHeightM, (blockNum - 1) * 1.65);
   let shape = 'cube';
   let rotSteps = 0;
@@ -2187,7 +2313,7 @@ function generateNextBlockSpec(game, blockNum) {
     else if (r < 0.84) shape = 'dome';
     else shape = 'round';
     if (shape === 'bar' && rng.next() < 0.30) rotSteps = 1;
-    if (shape === 'dome' && rng.next() < 0.32) rotSteps = rng.pick([1, 3]);
+    if (shape === 'dome' && rng.next() < 0.22) rotSteps = 2;
     if (rng.next() < 0.24) special = rng.pick(['sticky', 'heavy', 'bouncy', 'slippery']);
   } else if (hM < 58) {
     const r = rng.next();
@@ -2196,7 +2322,7 @@ function generateNextBlockSpec(game, blockNum) {
     else if (r < 0.80) shape = 'dome';
     else shape = 'round';
     if (shape === 'bar' && rng.next() < 0.36) rotSteps = 1;
-    if (shape === 'dome' && rng.next() < 0.45) rotSteps = rng.pick([1, 2, 3]);
+    if (shape === 'dome' && rng.next() < 0.28) rotSteps = 2;
     if (rng.next() < 0.32) special = rng.pick(['sticky', 'heavy', 'bouncy', 'slippery', 'balloon']);
   } else {
     const r = rng.next();
@@ -2205,7 +2331,7 @@ function generateNextBlockSpec(game, blockNum) {
     else if (r < 0.76) shape = 'dome';
     else shape = 'round';
     if (shape === 'bar' && rng.next() < 0.40) rotSteps = 1;
-    if (shape === 'dome' && rng.next() < 0.50) rotSteps = rng.pick([1, 2, 3]);
+    if (shape === 'dome' && rng.next() < 0.34) rotSteps = 2;
     if (rng.next() < 0.40) special = rng.pick(['sticky', 'heavy', 'bouncy', 'slippery', 'balloon']);
   }
 
@@ -2226,7 +2352,7 @@ function setGameState(game, nextState) {
 
 function initSprinkles(game) {
   game.sprinkles.length = 0;
-  for (let i = 0; i < 28; i++) {
+  for (let i = 0; i < 30; i++) {
     game.sprinkles.push({
       x: game.rng.range(-480, 480),
       y: game.rng.range(-100, 620),
@@ -2240,6 +2366,10 @@ function initSprinkles(game) {
 }
 
 function startRun(game, opts = {}) {
+  game.preview.theme = null;
+  game.preview.skin = null;
+  game.preview.world = null;
+
   const mode = opts.mode || 'endless';
   game.mode = mode;
   game.dailyKey = todayUtcKey();
@@ -2265,19 +2395,26 @@ function startRun(game, opts = {}) {
     game.world.platformFreq = game.challenge.platformFreq;
     game.windMax = game.challenge.windMax;
     game.maxBlocks = game.challenge.maxBlocks || 0;
+    game.toastText = `Level ${game.challenge.id} · ${game.challenge.name} · 🏁 ${game.challenge.targetHeight}m`;
+    game.toastTimer = 2.0;
   } else {
     game.world.platformAmp = 0;
     game.world.platformFreq = 0;
     game.windMax = 0;
     game.maxBlocks = 0;
+    game.toastText = mode === 'daily' ? `📅 Daily · ${game.dailyKey}` : '';
+    game.toastTimer = mode === 'daily' ? 1.8 : 0;
   }
 
   game.hearts = 3;
   game.maxHearts = 3;
+  game.heartFlash = 0;
   game.heightM = 0;
   game.peakHeightM = 0;
   game.peakHeightPx = 0;
   game.peakSettledCount = 0;
+  game.passedBestLive = false;
+  game.nextMilestoneM = 15;
   game.blocksDropped = 0;
   game.blocksStacked = 0;
   game.perfectStreak = 0;
@@ -2294,6 +2431,8 @@ function startRun(game, opts = {}) {
   game.adDoubled = false;
   game.collapseTimer = 0;
   game.failReason = '';
+  game.hitstop = 0;
+  game.gelLockWave = 0;
   game.windTimer = game.windMax > 0 ? 1.8 : 4.0;
   game.windDir = game.rng.next() < 0.5 ? 1 : -1;
   game.lastSafeSnap = null;
@@ -2313,6 +2452,10 @@ function startRun(game, opts = {}) {
   dr.amp = 125;
   dr.speed = 1.40 * (game.challenge ? game.challenge.speedMult : 1.0);
   dr.tilt = 0;
+  dr.recoilY = 0;
+  dr.recoilVy = 0;
+  dr.lookY = 0;
+  dr.happyTimer = 0;
   dr.cooldown = 0;
   dr.waitingBlockId = -1;
   dr.worry = 0;
@@ -2330,12 +2473,10 @@ function startRun(game, opts = {}) {
   setGameState(game, 'run');
 }
 
-// Keep slice compatibility alias
 function startSliceRun(game, seed = 1337) {
   startRun(game, { mode: 'endless', seed });
 }
 
-// Build a lively, gently swaying jelly demo tower for the Home & Shop background!
 function setupHomeShowcase(game) {
   game.mode = 'endless';
   game.challenge = null;
@@ -2344,6 +2485,7 @@ function setupHomeShowcase(game) {
   game.particles.length = 0;
   game.rings.length = 0;
   game.popups.length = 0;
+  game.toastTimer = 0;
   initSprinkles(game);
 
   const demoSpecs = [
@@ -2360,19 +2502,23 @@ function setupHomeShowcase(game) {
     b.settled = true;
     b.supported = true;
   }
-  // Settle cleanly for 1 second of physics
   for (let i = 0; i < 120; i++) stepPhysics(game.world, PHYS_DT);
-  game.world.trunk.omega = 0.28; // gentle cheerful sway
+  game.world.trunk.omega = 0.28;
 
   const dr = game.dropper;
   dr.phase = 0.4;
   dr.y = 435;
   dr.amp = 105;
   dr.speed = 1.15;
+  dr.recoilY = 0;
+  dr.recoilVy = 0;
+  dr.lookY = 0;
+  dr.happyTimer = 0;
+  dr.worry = 0;
   dr.holding = { shape: 'cube', special: 'normal', colorIdx: 0, rotSteps: 0 };
   dr.next = { shape: 'dome', special: 'normal', colorIdx: 2, rotSteps: 0 };
 
-  game.cam.x = 75; // shift tower gently to the left on wide screens beside the menu
+  game.cam.x = 75;
   game.cam.y = 210;
   game.cam.zoom = 0.92;
   game.cam.targetX = 75;
@@ -2388,7 +2534,6 @@ function triggerDrop(game) {
   if (!dr.holding || dr.cooldown > 0) return false;
   if (game.maxBlocks > 0 && game.blocksDropped >= game.maxBlocks) return false;
 
-  // Save pre-drop snapshot for possible rewarded Continue (+1 Heart)
   game.lastSafeSnap = {
     world: snapshotWorld(game.world),
     holding: { ...dr.holding },
@@ -2419,6 +2564,9 @@ function triggerDrop(game) {
   dr.holding = null;
   dr.waitingBlockId = blk.id;
   dr.cooldown = 0.22;
+  // Cheerful upward recoil pop when releasing a jelly block!
+  dr.recoilVy = 155;
+  dr.lookY = 1.0;
 
   if (game.world.gelLockDrops > 0) {
     game.world.gelLockDrops--;
@@ -2459,35 +2607,56 @@ function getCurrentBestTargetM(game) {
   return 0;
 }
 
-function spawnParticles(game, x, y, color, count, speed = 170) {
+function spawnParticles(game, x, y, color, count, speed = 170, spreadFlat = false) {
   for (let i = 0; i < count; i++) {
-    if (game.particles.length > 180) break;
-    const a = game.rng.range(0, Math.PI * 2);
-    const sp = game.rng.range(speed * 0.35, speed);
+    if (game.particles.length > 220) break;
+    const a = spreadFlat
+      ? (i % 2 === 0 ? game.rng.range(0.05, 0.75) : game.rng.range(Math.PI - 0.75, Math.PI - 0.05))
+      : game.rng.range(0, Math.PI * 2);
+    const sp = game.rng.range(speed * 0.4, speed);
     game.particles.push({
       x, y,
       vx: Math.cos(a) * sp,
-      vy: Math.sin(a) * sp + 75,
+      vy: Math.sin(a) * sp + (spreadFlat ? 45 : 80),
       r: game.rng.range(3, 7.5),
       color,
-      life: game.rng.range(0.32, 0.72),
-      maxLife: 0.72
+      life: game.rng.range(0.32, 0.76),
+      maxLife: 0.76,
+      star: false
+    });
+  }
+}
+
+function spawnStars(game, x, y, count = 14) {
+  const cols = ['#ffe866', '#ff6ba8', '#6ef7ff', '#ffffff', '#98ff7a'];
+  for (let i = 0; i < count; i++) {
+    if (game.particles.length > 220) break;
+    const a = game.rng.range(0, Math.PI * 2);
+    const sp = game.rng.range(90, 260);
+    game.particles.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp + 110,
+      r: game.rng.range(4.5, 8.5),
+      color: cols[i % cols.length],
+      life: game.rng.range(0.45, 0.92),
+      maxLife: 0.92,
+      star: true
     });
   }
 }
 
 function spawnRing(game, x, y, color, maxR = 76) {
-  if (game.rings.length > 24) game.rings.shift();
-  game.rings.push({ x, y, r: 10, maxR, color, life: 0.45, maxLife: 0.45 });
+  if (game.rings.length > 28) game.rings.shift();
+  game.rings.push({ x, y, r: 10, maxR, color, life: 0.48, maxLife: 0.48 });
 }
 
 function spawnPopup(game, x, y, text, color = '#ffe866', scale = 1.0) {
-  if (game.popups.length > 16) game.popups.shift();
-  game.popups.push({ x, y, vy: 58, text, color, scale, life: 0.85, maxLife: 0.85 });
+  if (game.popups.length > 18) game.popups.shift();
+  game.popups.push({ x, y, vy: 62, text, color, scale, life: 0.92, maxLife: 0.92 });
 }
 
 function finalizeRun(game) {
-  // Base coins from height + already accrued perfects/bonds
   const heightCoins = Math.floor(game.peakHeightM * 2);
   let totalCoins = heightCoins + game.coinsEarned;
   game.save.runsPlayed = (game.save.runsPlayed || 0) + 1;
@@ -2545,7 +2714,6 @@ function doubleResultCoins(game) {
 function stepHomeTick(game, dt = PHYS_DT) {
   game.homeTimer += dt;
   const world = game.world;
-  // Gentle living jelly sway on home screen
   world.windTarget = Math.sin(game.homeTimer * 0.7) * 32;
   stepPhysics(world, dt);
 
@@ -2559,7 +2727,6 @@ function stepHomeTick(game, dt = PHYS_DT) {
   if (dr.blinkTimer <= 0) { dr.blinking = 0.14; dr.blinkTimer = 2.6; }
   if (dr.blinking > 0) dr.blinking = Math.max(0, dr.blinking - dt);
 
-  // Subtle ambient sprinkle drift
   for (let i = 0; i < game.sprinkles.length; i++) {
     const sp = game.sprinkles[i];
     sp.x += 18 * sp.speedScale * dt;
@@ -2577,11 +2744,22 @@ function stepGameTick(game, dt = PHYS_DT) {
   }
   if (game.state !== 'run' && game.state !== 'collapse' && game.state !== 'win_anim') return;
 
+  if (game.toastTimer > 0) game.toastTimer = Math.max(0, game.toastTimer - dt);
+  if (game.heartFlash > 0) game.heartFlash = Math.max(0, game.heartFlash - dt * 2.5);
+  if (game.gelLockWave > 0) game.gelLockWave = Math.max(0, game.gelLockWave - dt * 1.4);
+
+  // Micro-hitstop freezes physics briefly on juicy Perfects / Gel Lock / Heavy slams
+  if (game.hitstop > 0) {
+    game.hitstop = Math.max(0, game.hitstop - dt);
+    if (game.cam.shake > 0) game.cam.shake = Math.max(0, game.cam.shake - dt * 18);
+    return;
+  }
+
   const world = game.world;
   const dr = game.dropper;
-  const theme = getThemeById(game.save.theme);
+  const theme = getActiveTheme(game);
 
-  // Update deterministic wind gusts
+  // Deterministic wind gusts
   const effWindMax = game.mode === 'challenge'
     ? game.windMax
     : (game.peakHeightM < 22 ? 0 : clamp((game.peakHeightM - 20) * 4.2, 60, 230));
@@ -2590,11 +2768,9 @@ function stepGameTick(game, dt = PHYS_DT) {
     game.windTimer -= dt;
     if (game.windTimer <= 0) {
       if (Math.abs(world.windTarget) > 5) {
-        // Return to calm between gusts
         world.windTarget = 0;
         game.windTimer = game.rng.range(2.2, 3.8);
       } else {
-        // Start a new gust in alternating/seeded direction
         game.windDir = game.rng.next() < 0.65 ? -game.windDir : game.windDir;
         world.windTarget = game.windDir * game.rng.range(effWindMax * 0.65, effWindMax);
         game.windTimer = game.rng.range(2.6, 4.4);
@@ -2605,24 +2781,37 @@ function stepGameTick(game, dt = PHYS_DT) {
     world.windTarget = 0;
   }
 
+  // Gentle balloon float sway while falling
+  for (let i = 0; i < world.blocks.length; i++) {
+    const b = world.blocks[i];
+    if (b.falling && b.specialId === 'balloon') {
+      const flutter = Math.sin(world.tick * 0.09 + b.id) * 14;
+      for (let k = 0; k < b.n; k++) b.vx[k] += flutter * dt;
+    }
+  }
+
   // Step physics
   stepPhysics(world, dt);
 
   // Process physics events
   for (let i = 0; i < world.events.length; i++) {
     const ev = world.events[i];
-    if (ev.type === 'bounce') {
+    if (ev.type === 'skid') {
+      spawnParticles(game, ev.x, ev.y, '#e3fbff', 3, 75, true);
+    } else if (ev.type === 'bounce') {
       const b = ev.block;
       const col = theme.colors[b.colorIdx % theme.colors.length].base;
-      spawnParticles(game, ev.x, ev.y + 4, col, 8, 160);
-      spawnRing(game, ev.x, ev.y + 6, '#adff8f', 64);
+      spawnParticles(game, ev.x, ev.y + 4, col, 10, 175, true);
+      spawnRing(game, ev.x, ev.y + 6, '#c8ff55', 70);
       if (typeof AUDIO !== 'undefined') AUDIO.play('boing');
     } else if (ev.type === 'land') {
       const b = ev.block;
-      const col = theme.colors[b.colorIdx % theme.colors.length].base;
+      const col = getBlockPalette(theme, b.colorIdx, b.specialId).base;
       const isHeavy = b.specialId === 'heavy';
-      spawnParticles(game, ev.x, ev.y + 4, col, isHeavy ? 16 : 10, isHeavy ? 200 : 150);
-      game.cam.shake = Math.min(10, game.cam.shake + Math.min(isHeavy ? 6.5 : 4, ev.speed / 160));
+      // Juicy horizontal jelly splash crown on every landing!
+      spawnParticles(game, ev.x, ev.y + 3, col, isHeavy ? 18 : 11, isHeavy ? 220 : 165, true);
+      game.cam.shake = Math.min(11, game.cam.shake + Math.min(isHeavy ? 7.5 : 4.2, ev.speed / 150));
+      if (isHeavy) game.hitstop = Math.max(game.hitstop, 0.024);
       if (typeof AUDIO !== 'undefined') AUDIO.play(isHeavy ? 'thud' : 'squelch', clamp(0.85 + (ev.speed / 800) * 0.3, 0.8, 1.25));
 
       const tol = Math.max(12, Math.min(25, ev.supportW * PERFECT_TOL_RATIO));
@@ -2633,19 +2822,25 @@ function stepGameTick(game, dt = PHYS_DT) {
         if (game.perfectStreak > game.bestStreak) game.bestStreak = game.perfectStreak;
         const coinBonus = 5 + Math.min(10, game.perfectStreak * 2);
         game.coinsEarned += coinBonus;
-        spawnRing(game, b.cx, b.cy, '#ffe866', 92);
-        spawnParticles(game, b.cx, b.cy, '#fff49c', 16, 220);
-        spawnPopup(game, b.cx, b.maxY + 18, `★+${coinBonus}`, '#ffe866', 1.15);
+        dr.happyTimer = 0.65;
+        game.hitstop = Math.max(game.hitstop, 0.022);
+        spawnRing(game, b.cx, b.minY + 12, '#ffe866', 96);
+        spawnRing(game, b.cx, b.minY + 12, '#ffffff', 64);
+        spawnStars(game, b.cx, b.cy, 12);
+        spawnPopup(game, b.cx, b.maxY + 20, game.perfectStreak >= 2 ? `★×${game.perfectStreak} +${coinBonus}` : `★ +${coinBonus}`, '#ffe866', 1.18);
         if (typeof AUDIO !== 'undefined') AUDIO.play('perfect', game.perfectStreak);
 
-        // 3 perfects in a row -> Gel Lock!
         if (game.perfectStreak > 0 && game.perfectStreak % 3 === 0) {
           game.gelLocks++;
           world.gelLockTimer = 5.8;
           world.gelLockDrops = 2;
           world.trunk.omega *= 0.2;
-          spawnRing(game, b.cx, b.cy, '#6ef7ff', 148);
-          spawnPopup(game, b.cx, b.maxY + 44, '✦ LOCK!', '#7cf8ff', 1.3);
+          game.gelLockWave = 1.0;
+          game.hitstop = 0.036;
+          dr.happyTimer = 1.1;
+          spawnRing(game, b.cx, b.cy, '#6ef7ff', 158);
+          spawnStars(game, b.cx, b.cy, 22);
+          spawnPopup(game, b.cx, b.maxY + 48, '✦ GEL LOCK!', '#7cf8ff', 1.35);
           if (typeof AUDIO !== 'undefined') AUDIO.play('gellock');
         }
       } else {
@@ -2654,13 +2849,14 @@ function stepGameTick(game, dt = PHYS_DT) {
     } else if (ev.type === 'bond') {
       game.bondsFormed++;
       game.coinsEarned += 2;
-      spawnParticles(game, ev.x, ev.y, '#ffffff', 7, 100);
+      spawnParticles(game, ev.x, ev.y, ev.sticky ? '#ffe066' : '#ffffff', 8, 105);
       if (typeof AUDIO !== 'undefined') AUDIO.play('bond');
     } else if (ev.type === 'fell') {
       if (game.state === 'run') {
         game.perfectStreak = 0;
         if (!ev.wasSettled) {
           game.hearts = Math.max(0, game.hearts - 1);
+          game.heartFlash = 1.0;
           game.cam.shake = 10;
           if (typeof AUDIO !== 'undefined') AUDIO.play('hurt');
           if (game.hearts <= 0) {
@@ -2687,20 +2883,36 @@ function stepGameTick(game, dt = PHYS_DT) {
   if (settledTop.y > game.peakHeightPx) {
     game.peakHeightPx = settledTop.y;
     game.peakHeightM = +(settledTop.y / PX_PER_METER).toFixed(1);
+
+    // Live celebration when passing personal Best flag mid-run!
+    const prevBest = game.mode === 'endless' ? (game.save.bestEndlessM || 0)
+      : game.mode === 'daily' ? (game.save.dailyBest[game.dailyKey] || 0) : 0;
+    if (!game.passedBestLive && prevBest >= 5 && game.peakHeightM > prevBest) {
+      game.passedBestLive = true;
+      dr.happyTimer = 1.2;
+      spawnStars(game, 0, settledTop.y + 30, 26);
+      spawnPopup(game, 0, settledTop.y + 52, '🏆 NEW BEST!', '#ffe866', 1.38);
+      if (typeof AUDIO !== 'undefined') AUDIO.play('milestone');
+    }
+    // Live milestone cheer every 15m (15m, 30m, 45m, 60m...)
+    if (game.peakHeightM >= game.nextMilestoneM) {
+      spawnStars(game, 0, settledTop.y + 20, 16);
+      spawnPopup(game, 0, settledTop.y + 38, `✨ ${game.nextMilestoneM}m!`, '#9efaff', 1.2);
+      if (typeof AUDIO !== 'undefined') AUDIO.play('milestone');
+      game.nextMilestoneM += 15;
+    }
   }
 
-  // Check Challenge WIN condition (settled height reaches targetHeight!)
+  // Check Challenge WIN condition
   if (game.state === 'run' && game.mode === 'challenge' && game.challenge && game.peakHeightM >= game.challenge.targetHeight) {
     game.won = true;
     game.collapseTimer = 0;
     setGameState(game, 'win_anim');
-    spawnParticles(game, 0, displayTopY + 30, '#ffe866', 32, 280);
-    spawnParticles(game, 0, displayTopY + 30, '#ff5c93', 24, 260);
-    spawnParticles(game, 0, displayTopY + 30, '#6ef7ff', 24, 260);
+    spawnStars(game, 0, displayTopY + 30, 38);
     if (typeof AUDIO !== 'undefined') AUDIO.play('win');
   }
 
-  // Check Challenge out-of-blocks condition (after final block settles)
+  // Check Challenge out-of-blocks condition
   if (game.state === 'run' && game.maxBlocks > 0 && game.blocksDropped >= game.maxBlocks) {
     const anyFalling = world.blocks.some(b => b.falling || (!b.settled && b.age < 1.6));
     if (!anyFalling && game.peakHeightM < (game.challenge ? game.challenge.targetHeight : 999)) {
@@ -2708,7 +2920,7 @@ function stepGameTick(game, dt = PHYS_DT) {
     }
   }
 
-  // Active-stack topple check (once >= 4 blocks have settled)
+  // Active-stack topple check
   if (game.state === 'run' && game.peakSettledCount >= 4 && game.peakHeightPx > 140 && settledTop.y < game.peakHeightPx * 0.65) {
     beginCollapse(game, 'topple');
   }
@@ -2716,7 +2928,12 @@ function stepGameTick(game, dt = PHYS_DT) {
   // Update dropper
   if (game.state === 'run') {
     if (dr.cooldown > 0) dr.cooldown = Math.max(0, dr.cooldown - dt);
+    if (dr.happyTimer > 0) dr.happyTimer = Math.max(0, dr.happyTimer - dt);
     game.hintPulse += dt * 4.5;
+
+    // Spring-damper recoil hop on dropper
+    dr.recoilVy += (-140 * dr.recoilY - 14 * dr.recoilVy) * dt;
+    dr.recoilY += dr.recoilVy * dt;
 
     if (!dr.holding && dr.cooldown <= 0 && (game.maxBlocks === 0 || game.blocksDropped < game.maxBlocks)) {
       const waitBlk = getBlockById(world, dr.waitingBlockId);
@@ -2726,6 +2943,8 @@ function stepGameTick(game, dt = PHYS_DT) {
         dr.waitingBlockId = -1;
       }
     }
+
+    dr.lookY = lerp(dr.lookY, dr.holding ? 0 : 1, Math.min(1, dt * 8));
 
     const hM = game.peakHeightM;
     const spdMult = game.challenge ? game.challenge.speedMult : 1.0;
@@ -2741,9 +2960,12 @@ function stepGameTick(game, dt = PHYS_DT) {
     const desiredDropY = Math.max(DROP_CLEARANCE, displayTopY + DROP_CLEARANCE);
     dr.y += (desiredDropY - dr.y) * Math.min(1, dt * 6.0);
 
-    // Expressive worry when tower leans strongly!
-    const leanRatio = clamp(Math.abs(world.trunk.angle) / 0.28, 0, 1);
+    // Expressive worry + subtle tension wobble cue when tower leans hard
+    const leanRatio = clamp(Math.abs(world.trunk.angle) / 0.25, 0, 1);
     dr.worry = lerp(dr.worry, leanRatio, dt * 6);
+    if (leanRatio > 0.55 && Math.abs(world.trunk.omega) > 0.22 && (world.tick % 90 === 0)) {
+      if (typeof AUDIO !== 'undefined') AUDIO.play('wobble');
+    }
 
     dr.blinkTimer -= dt;
     if (dr.blinkTimer <= 0) {
@@ -2763,7 +2985,6 @@ function stepGameTick(game, dt = PHYS_DT) {
     game.cam.targetZoom = clamp(470 / spanY, 0.10, 0.92);
 
     if (game.collapseTimer >= (game.state === 'win_anim' ? 1.35 : 1.50)) {
-      // Offer rewarded Continue (+1 Heart) once per run ONLY on failure when portal ads are active
       const canRevive = game.state === 'collapse' && !game.adRevived && game.lastSafeSnap &&
         game.failReason !== 'blocks' && typeof portalAds === 'function' && portalAds();
       if (canRevive) {
@@ -2801,7 +3022,7 @@ function stepGameTick(game, dt = PHYS_DT) {
     const p = game.particles[i];
     p.life -= dt;
     if (p.life <= 0) { game.particles.splice(i, 1); continue; }
-    p.vy -= 540 * dt;
+    p.vy -= (p.star ? 380 : 540) * dt;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
   }
@@ -2824,42 +3045,48 @@ function beginCollapse(game, reason) {
   if (game.state === 'collapse' || game.state === 'results' || game.state === 'revive' || game.state === 'win_anim') return;
   game.failReason = reason;
   game.collapseTimer = 0;
-  game.cam.shake = 15;
+  game.cam.shake = 16;
+  game.dropper.worry = 1.0;
   setGameState(game, 'collapse');
   if (typeof AUDIO !== 'undefined') AUDIO.play('splat');
 
+  const theme = getActiveTheme(game);
   if (reason === 'topple') {
     const dir = Math.sign(game.world.trunk.angle) || 1;
+    // Unfreeze top 7 trunk blocks so tall collapses buckle dramatically instead of tipping rigidly!
+    shatterTrunkForCollapse(game.world, dir);
     if (game.world.trunk.blocks.length > 0 && !game.world.trunk.collapsed) {
       game.world.trunk.collapsed = true;
       game.world.trunk.collapseDir = dir;
     }
     for (const b of game.world.blocks) {
-      const hScale = clamp(b.cy / 240, 0.25, 1.6);
+      const hScale = clamp(b.cy / 240, 0.3, 1.8);
       for (let i = 0; i < b.n; i++) {
-        b.vx[i] += dir * 105 * hScale;
+        b.vx[i] += dir * 120 * hScale;
+        b.vy[i] += 35;
       }
+      const c = theme.colors[b.colorIdx % theme.colors.length].base;
+      spawnParticles(game, b.cx, b.cy, c, 5, 210);
     }
   }
 }
 
 // ---- 04-render.js ----
 // ============================================================
-// Glossy Translucent Jelly Canvas 2D Renderer
-// Height-evolving worlds (Kitchen Counter -> Clouds -> Space),
-// visual sprinkle wind cues, glossy bridges, specials & blinking dropper
+// Volumetric Glossy Jelly Canvas 2D Renderer (v2 Polish)
+// Rich height-evolving worlds (Sunlit Kitchen -> Layered Clouds -> Aurora Space),
+// volumetric translucent jelly with bottom caustics & bevels, metaball gel webs,
+// subtle cast alignment shadow, expressive dropper blob, and zero-alloc hot loop.
 // ============================================================
 
-// Pre-allocated scratch buffers (zero per-frame heap allocations in hot loop)
 const _heldX = new Float64Array(16);
 const _heldY = new Float64Array(16);
 
-// Static starfield & cloud seeds (deterministic, allocated once)
 const _STARS = (() => {
   const r = createRng(88421);
   const out = [];
-  for (let i = 0; i < 65; i++) {
-    out.push({ x: r.next(), y: r.next(), s: r.range(1.1, 2.8), p: r.range(0, 6.28) });
+  for (let i = 0; i < 72; i++) {
+    out.push({ x: r.next(), y: r.next(), s: r.range(1.1, 2.9), p: r.range(0, 6.28), cross: i % 5 === 0 });
   }
   return out;
 })();
@@ -2868,16 +3095,21 @@ const _CLOUDS = (() => {
   const r = createRng(55109);
   const out = [];
   for (let i = 0; i < 14; i++) {
-    out.push({ x: r.next(), y: r.range(0.08, 0.88), w: r.range(85, 175), sp: r.range(4, 13), layer: i % 2 });
+    out.push({ x: r.next(), y: r.range(0.08, 0.88), w: r.range(92, 185), sp: r.range(4, 14), layer: i % 2 });
   }
   return out;
 })();
+
+const _BALLOONS = [
+  { x: 0.14, y: 0.34, col: '#ff7eb3', stripe: '#fff0f6', r: 16, sp: 0.45 },
+  { x: 0.84, y: 0.52, col: '#ffd24d', stripe: '#fff8d6', r: 13, sp: 0.35 },
+  { x: 0.24, y: 0.68, col: '#5be0a8', stripe: '#e0fff2', r: 11, sp: 0.52 }
+];
 
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
-
 function lerpRgb(a, b, t) {
   return [
     Math.round(lerp(a[0], b[0], t)),
@@ -2885,19 +3117,29 @@ function lerpRgb(a, b, t) {
     Math.round(lerp(a[2], b[2], t))
   ];
 }
-
-function rgbStr(c) {
-  return `rgb(${c[0]},${c[1]},${c[2]})`;
-}
-
-function lerpColor(hexA, hexB, t) {
-  return rgbStr(lerpRgb(hexToRgb(hexA), hexToRgb(hexB), t));
-}
+function rgbStr(c) { return `rgb(${c[0]},${c[1]},${c[2]})`; }
+function lerpColor(hexA, hexB, t) { return rgbStr(lerpRgb(hexToRgb(hexA), hexToRgb(hexB), t)); }
 
 function fillCircle(ctx, x, y, r) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();
+}
+
+function drawSparkleStar(ctx, x, y, r, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const rad = i % 2 === 0 ? r : r * 0.34;
+    const a = (i * Math.PI) / 4;
+    const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
 function traceSmoothClosedPoly(ctx, px, py, n, toX, toY) {
@@ -2917,12 +3159,11 @@ function traceSmoothClosedPoly(ctx, px, py, n, toX, toY) {
 }
 
 function drawBackground(ctx, w, h, game, toX, toY, baseScale) {
-  const worldPack = getWorldById(game.save.world);
+  const worldPack = getActiveWorld(game);
   const altM = Math.max(0, game.cam.y / PX_PER_METER);
   const tCloud = smoothstep(14, 34, altM);
   const tSpace = smoothstep(50, 78, altM);
 
-  // Sky gradient smoothly blending Kitchen -> Clouds -> Space via RGB arrays
   let topRgb = lerpRgb(hexToRgb(worldPack.kitchenTop), hexToRgb(worldPack.cloudTop), tCloud);
   let botRgb = lerpRgb(hexToRgb(worldPack.kitchenBot), hexToRgb(worldPack.cloudBot), tCloud);
   topRgb = lerpRgb(topRgb, hexToRgb(worldPack.spaceTop), tSpace);
@@ -2936,54 +3177,154 @@ function drawBackground(ctx, w, h, game, toX, toY, baseScale) {
 
   const tickT = (game.world.tick + game.homeTimer * 120) * PHYS_DT;
 
-  // --- ZONE 3: SPACE (stars, nebula & pastel ringed planet) ---
+  // --- ZONE 3: DEEP SPACE (aurora curtains, twinkling cross-stars, crescent moon, banded ringed planet, shooting star) ---
   if (tSpace > 0.02) {
     ctx.save();
     ctx.globalAlpha = tSpace;
-    const neb = ctx.createRadialGradient(w * 0.72, h * 0.30, 10, w * 0.72, h * 0.30, Math.max(w, h) * 0.48);
+
+    // Soft glowing nebula & shimmering aurora ribbon
+    const neb = ctx.createRadialGradient(w * 0.74, h * 0.30, 12, w * 0.74, h * 0.30, Math.max(w, h) * 0.52);
     neb.addColorStop(0, worldPack.nebula);
     neb.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = neb;
     ctx.fillRect(0, 0, w, h);
 
+    // Silky curved waving aurora curtain (soft vertical fade, zero polygonal edges)
+    ctx.save();
+    ctx.globalAlpha = tSpace * 0.28;
+    const aurH = ctx.createLinearGradient(0, h * 0.08, 0, h * 0.46);
+    aurH.addColorStop(0, 'rgba(94, 252, 232, 0)');
+    aurH.addColorStop(0.35, '#5efce8');
+    aurH.addColorStop(0.65, '#a875ff');
+    aurH.addColorStop(1, 'rgba(255, 126, 195, 0)');
+    ctx.fillStyle = aurH;
+    const steps = 24;
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.16);
+    for (let i = 0; i <= steps; i++) {
+      const x = (w * i) / steps;
+      const y = h * 0.14 + Math.sin(x * 0.0055 + tickT * 0.55) * 26 + Math.cos(x * 0.011 - tickT * 0.35) * 10;
+      ctx.lineTo(x, y);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const x = (w * i) / steps;
+      const y = h * 0.39 + Math.sin(x * 0.0055 + tickT * 0.55 + 1.1) * 22 + Math.cos(x * 0.009 + tickT * 0.4) * 10;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Twinkling starfield + 4-point cross-stars
     ctx.fillStyle = worldPack.starTint;
     for (let i = 0; i < _STARS.length; i++) {
       const st = _STARS[i];
-      const tw = 0.45 + 0.55 * Math.sin(tickT * 2.2 + st.p);
+      const tw = 0.38 + 0.62 * Math.sin(tickT * 2.4 + st.p);
       ctx.globalAlpha = tSpace * tw;
       const sx = st.x * w;
       const sy = ((st.y * h + altM * 2.4) % h + h) % h;
-      fillCircle(ctx, sx, sy, st.s);
+      if (st.cross) drawSparkleStar(ctx, sx, sy, st.s * 2.2, 0);
+      else fillCircle(ctx, sx, sy, st.s);
     }
 
-    // Ringed pastel planet
-    ctx.globalAlpha = tSpace * 0.92;
-    const px = w * 0.18, py = h * 0.28;
-    ctx.strokeStyle = 'rgba(255, 224, 150, 0.7)';
-    ctx.lineWidth = 6;
+    // Periodic shooting star
+    const shootPhase = (tickT * 0.22) % 1;
+    if (shootPhase < 0.18) {
+      const stT = shootPhase / 0.18;
+      const sx = lerp(w * 0.85, w * 0.38, stT);
+      const sy = lerp(h * 0.10, h * 0.34, stT);
+      ctx.globalAlpha = tSpace * Math.sin(stT * Math.PI) * 0.85;
+      const sg = ctx.createLinearGradient(sx, sy, sx + 75, sy - 38);
+      sg.addColorStop(0, '#ffffff');
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.strokeStyle = sg;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + 75, sy - 38);
+      ctx.stroke();
+    }
+
+    // Glowing pastel ringed planet with surface bands & tiny moon
+    ctx.globalAlpha = tSpace * 0.95;
+    const px = w * 0.17, py = h * 0.26;
+    // Back ring half
+    ctx.strokeStyle = 'rgba(255, 224, 152, 0.72)';
+    ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.ellipse(px, py, 56, 15, -0.28, 0, Math.PI * 2);
+    ctx.ellipse(px, py, 60, 16, -0.26, Math.PI, Math.PI * 2);
     ctx.stroke();
-    const pGrad = ctx.createRadialGradient(px - 10, py - 10, 4, px, py, 30);
-    pGrad.addColorStop(0, '#ffd4e8');
-    pGrad.addColorStop(1, '#9c6eff');
+    // Planet sphere
+    const pGrad = ctx.createRadialGradient(px - 11, py - 11, 4, px, py, 34);
+    pGrad.addColorStop(0, '#ffe1f0');
+    pGrad.addColorStop(0.55, '#b685ff');
+    pGrad.addColorStop(1, '#5834a8');
     ctx.fillStyle = pGrad;
-    fillCircle(ctx, px, py, 28);
+    fillCircle(ctx, px, py, 30);
+    // Subtle surface stripe clipped inside planet
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(px, py, 30, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = 'rgba(255, 240, 210, 0.22)';
+    ctx.rotate(-0.26);
+    ctx.fillRect(px - 45, py - 8, 90, 9);
+    ctx.fillRect(px - 45, py + 7, 90, 5);
+    ctx.restore();
+    // Front ring half
+    ctx.strokeStyle = 'rgba(255, 234, 174, 0.88)';
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.ellipse(px, py, 60, 16, -0.26, 0, Math.PI);
+    ctx.stroke();
+    // Tiny orbiting moon
+    const moonA = tickT * 0.5;
+    const mx = px + Math.cos(moonA) * 74, my = py + Math.sin(moonA) * 20;
+    ctx.fillStyle = '#fff3c4';
+    fillCircle(ctx, mx, my, 5.5);
+
     ctx.restore();
   }
 
-  // --- ZONE 2: CLOUDS (seamless single-silhouette parallax clouds) ---
-  const cloudVis = tCloud * (1 - tSpace * 0.92);
+  // --- ZONE 2: LAYERED CLOUDS (shaded undersides + distant pastel jelly hot-air balloons!) ---
+  const cloudVis = tCloud * Math.max(0, 1 - tSpace * 1.15);
   if (cloudVis > 0.02) {
     ctx.save();
-    ctx.globalAlpha = cloudVis;
-    ctx.fillStyle = worldPack.cloudTint;
+    // Distant drifting hot-air balloons
+    ctx.globalAlpha = cloudVis * 0.72;
+    for (let i = 0; i < _BALLOONS.length; i++) {
+      const bl = _BALLOONS[i];
+      const bx = bl.x * w + Math.sin(tickT * bl.sp + i * 2) * 24;
+      const by = ((bl.y * h + altM * 3.5) % (h + 120)) - 40;
+      ctx.fillStyle = bl.col;
+      fillCircle(ctx, bx, by, bl.r);
+      ctx.fillStyle = bl.stripe;
+      ctx.beginPath();
+      ctx.ellipse(bx, by, bl.r * 0.45, bl.r * 0.96, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(80, 60, 100, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(bx - 4, by + bl.r * 0.9); ctx.lineTo(bx - 3, by + bl.r + 7);
+      ctx.moveTo(bx + 4, by + bl.r * 0.9); ctx.lineTo(bx + 3, by + bl.r + 7);
+      ctx.stroke();
+      ctx.fillStyle = '#b57b4a';
+      ctx.fillRect(bx - 4.5, by + bl.r + 7, 9, 6);
+    }
+
+    // Seamless puffy clouds with gentle warm underside shadow
     for (let i = 0; i < _CLOUDS.length; i++) {
       const cl = _CLOUDS[i];
       const cx = (((cl.x * (w + 260) + tickT * cl.sp) % (w + 260)) + (w + 260)) % (w + 260) - 130;
       const cy = ((cl.y * h + altM * (cl.layer ? 8 : 4.5)) % (h + 140)) - 70;
       const cw = cl.w * (cl.layer ? 0.75 : 1.0);
       const ch = cw * 0.34;
+      const cg = ctx.createLinearGradient(cx, cy - ch * 0.7, cx, cy + ch * 0.4);
+      cg.addColorStop(0, worldPack.cloudTint);
+      cg.addColorStop(1, 'rgba(180, 212, 245, 0.65)');
+      ctx.globalAlpha = cloudVis * (cl.layer ? 0.65 : 0.95);
+      ctx.fillStyle = cg;
       ctx.beginPath();
       ctx.moveTo(cx - cw * 0.42, cy + ch * 0.35);
       ctx.bezierCurveTo(cx - cw * 0.54, cy + ch * 0.35, cx - cw * 0.52, cy - ch * 0.25, cx - cw * 0.26, cy - ch * 0.22);
@@ -2995,56 +3336,150 @@ function drawBackground(ctx, w, h, game, toX, toY, baseScale) {
     ctx.restore();
   }
 
-  // --- ZONE 1: KITCHEN COUNTER (tiled backsplash + shelf + tabletop at ground) ---
+  // --- ZONE 1: SUNLIT PASTEL KITCHEN COUNTER ---
   const kitchenVis = 1 - tCloud;
   if (kitchenVis > 0.02) {
     ctx.save();
     ctx.globalAlpha = kitchenVis;
     const groundY = toY(0);
-    const tileSz = Math.max(24, 48 * baseScale);
+
+    // Subtle ceramic subway tile pattern
+    const tileW = Math.max(36, 62 * baseScale);
+    const tileH = Math.max(20, 34 * baseScale);
     ctx.strokeStyle = worldPack.tile;
-    ctx.lineWidth = 1.5;
-    const tileBot = Math.min(h, groundY + 40 * baseScale);
-    const offX = ((toX(0) % tileSz) + tileSz) % tileSz;
-    const offY = ((groundY % tileSz) + tileSz) % tileSz;
+    ctx.lineWidth = 1.4;
+    const tileBot = Math.min(h, groundY + 36 * baseScale);
+    const baseOffX = ((toX(0) % tileW) + tileW) % tileW;
+    const baseOffY = ((groundY % tileH) + tileH) % tileH;
     ctx.beginPath();
-    for (let x = offX - tileSz; x < w + tileSz; x += tileSz) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, tileBot);
-    }
-    for (let y = offY; y < tileBot; y += tileSz) {
+    let rowIdx = 0;
+    for (let y = baseOffY - tileH; y < tileBot; y += tileH, rowIdx++) {
       ctx.moveTo(0, y);
       ctx.lineTo(w, y);
+      const stagger = (rowIdx % 2) * (tileW * 0.5);
+      for (let x = baseOffX - tileW + stagger; x < w + tileW; x += tileW) {
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, Math.min(tileBot, y + tileH));
+      }
     }
     ctx.stroke();
 
-    // Kitchen wall shelf with cute pastel silhouette jars (background depth)
+    // Warm diagonal sunlit kitchen window rays!
+    ctx.save();
+    ctx.globalAlpha = kitchenVis * 0.16;
+    const rayG = ctx.createLinearGradient(0, 0, w * 0.5, h * 0.85);
+    rayG.addColorStop(0, '#ffffff');
+    rayG.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = rayG;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.06, 0); ctx.lineTo(w * 0.22, 0);
+    ctx.lineTo(w * 0.44, h); ctx.lineTo(w * 0.24, h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(w * 0.29, 0); ctx.lineTo(w * 0.38, 0);
+    ctx.lineTo(w * 0.60, h); ctx.lineTo(w * 0.49, h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Kitchen wall shelf with lidded glass jam jars & cute potted plant
     const shelfY = toY(190);
-    if (shelfY > -40 && shelfY < h + 40) {
-      ctx.fillStyle = 'rgba(255,255,255,0.68)';
+    if (shelfY > -70 && shelfY < h + 60) {
+      // Shelf brackets & plank
+      const slx = toX(-350), sw = 188 * baseScale, sh = 11 * baseScale;
+      ctx.fillStyle = 'rgba(130, 100, 80, 0.18)';
       ctx.beginPath();
-      ctx.roundRect(toX(-340), shelfY, 175 * baseScale, 10 * baseScale, 5 * baseScale);
-      ctx.roundRect(toX(165), shelfY + 24 * baseScale, 175 * baseScale, 10 * baseScale, 5 * baseScale);
+      ctx.roundRect(slx, shelfY + 4 * baseScale, sw, sh, 5 * baseScale);
       ctx.fill();
-      ctx.fillStyle = 'rgba(255, 130, 175, 0.35)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
       ctx.beginPath();
-      ctx.roundRect(toX(-315), shelfY - 42 * baseScale, 28 * baseScale, 42 * baseScale, 8 * baseScale);
+      ctx.roundRect(slx, shelfY, sw, sh, 5 * baseScale);
       ctx.fill();
-      ctx.fillStyle = 'rgba(80, 210, 175, 0.35)';
+
+      // Strawberry jam jar (with gold lid & specular highlight)
+      const j1x = toX(-324), j1w = 30 * baseScale, j1h = 40 * baseScale;
+      ctx.fillStyle = 'rgba(255, 115, 158, 0.42)';
       ctx.beginPath();
-      ctx.roundRect(toX(-276), shelfY - 30 * baseScale, 24 * baseScale, 30 * baseScale, 7 * baseScale);
+      ctx.roundRect(j1x, shelfY - j1h, j1w, j1h, 8 * baseScale);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 210, 115, 0.65)';
+      ctx.beginPath();
+      ctx.roundRect(j1x + 3 * baseScale, shelfY - j1h - 6 * baseScale, j1w - 6 * baseScale, 7 * baseScale, 3 * baseScale);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.fillRect(j1x + 5 * baseScale, shelfY - j1h + 6 * baseScale, 4 * baseScale, j1h - 14 * baseScale);
+
+      // Mint honey jar
+      const j2x = toX(-284), j2w = 26 * baseScale, j2h = 31 * baseScale;
+      ctx.fillStyle = 'rgba(95, 215, 175, 0.42)';
+      ctx.beginPath();
+      ctx.roundRect(j2x, shelfY - j2h, j2w, j2h, 7 * baseScale);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 210, 115, 0.65)';
+      ctx.beginPath();
+      ctx.roundRect(j2x + 3 * baseScale, shelfY - j2h - 5 * baseScale, j2w - 6 * baseScale, 6 * baseScale, 3 * baseScale);
+      ctx.fill();
+
+      // Mini potted herb on shelf
+      const px0 = toX(-234);
+      ctx.fillStyle = 'rgba(110, 205, 130, 0.52)';
+      fillCircle(ctx, px0 - 6 * baseScale, shelfY - 26 * baseScale, 8 * baseScale);
+      fillCircle(ctx, px0 + 6 * baseScale, shelfY - 28 * baseScale, 8 * baseScale);
+      fillCircle(ctx, px0, shelfY - 33 * baseScale, 9 * baseScale);
+      ctx.fillStyle = 'rgba(235, 145, 110, 0.55)';
+      ctx.beginPath();
+      ctx.roundRect(px0 - 11 * baseScale, shelfY - 20 * baseScale, 22 * baseScale, 20 * baseScale, 4 * baseScale);
+      ctx.fill();
+
+      // Right shelf with pastel ceramic bowl & cupcake cloche
+      const srx = toX(165), sry = shelfY + 26 * baseScale;
+      ctx.fillStyle = 'rgba(130, 100, 80, 0.16)';
+      ctx.beginPath();
+      ctx.roundRect(srx, sry + 4 * baseScale, 175 * baseScale, sh, 5 * baseScale);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+      ctx.beginPath();
+      ctx.roundRect(srx, sry, 175 * baseScale, sh, 5 * baseScale);
+      ctx.fill();
+      // Frosted cupcake + glass cloche
+      const cx0 = toX(218);
+      ctx.fillStyle = 'rgba(255, 195, 110, 0.52)';
+      ctx.beginPath();
+      ctx.roundRect(cx0 - 12 * baseScale, sry - 15 * baseScale, 24 * baseScale, 15 * baseScale, 4 * baseScale);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 128, 175, 0.50)';
+      fillCircle(ctx, cx0, sry - 17 * baseScale, 11 * baseScale);
+      ctx.fillStyle = 'rgba(255, 70, 110, 0.55)';
+      fillCircle(ctx, cx0, sry - 26 * baseScale, 3.4 * baseScale);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.lineWidth = 2 * baseScale;
+      ctx.beginPath();
+      ctx.arc(cx0, sry - 6 * baseScale, 22 * baseScale, Math.PI, 0);
+      ctx.stroke();
+      // Pastel ceramic bowl
+      const bx0 = toX(282);
+      ctx.fillStyle = 'rgba(115, 195, 250, 0.45)';
+      ctx.beginPath();
+      ctx.arc(bx0, sry - 16 * baseScale, 16 * baseScale, 0, Math.PI);
+      ctx.closePath();
       ctx.fill();
     }
 
-    // Warm tabletop band below ground level
+    // Rich wood/pastel kitchen counter tabletop below ground
     if (groundY < h + 60) {
-      const cGrad = ctx.createLinearGradient(0, groundY + 18 * baseScale, 0, h);
+      const topY = groundY + 18 * baseScale;
+      const cGrad = ctx.createLinearGradient(0, topY, 0, h);
       cGrad.addColorStop(0, worldPack.counter);
-      cGrad.addColorStop(1, lerpColor(worldPack.counter, '#000000', 0.14));
+      cGrad.addColorStop(0.22, lerpColor(worldPack.counter, '#000000', 0.08));
+      cGrad.addColorStop(1, lerpColor(worldPack.counter, '#000000', 0.22));
       ctx.fillStyle = cGrad;
-      ctx.fillRect(0, groundY + 18 * baseScale, w, Math.max(0, h - groundY));
-      ctx.fillStyle = 'rgba(255,255,255,0.52)';
-      ctx.fillRect(0, groundY + 18 * baseScale, w, 4 * baseScale);
+      ctx.fillRect(0, topY, w, Math.max(0, h - topY));
+      // Countertop bevel gleam
+      ctx.fillStyle = 'rgba(255,255,255,0.62)';
+      ctx.fillRect(0, topY, w, 5 * baseScale);
+      ctx.fillStyle = 'rgba(80, 45, 20, 0.14)';
+      ctx.fillRect(0, topY + 16 * baseScale, w, 3 * baseScale);
     }
     ctx.restore();
   }
@@ -3054,7 +3489,7 @@ function drawHeightGuides(ctx, w, h, game, toY, baseScale) {
   const darkSky = smoothstep(48, 72, Math.max(0, game.cam.y / PX_PER_METER)) > 0.5;
   ctx.save();
   ctx.strokeStyle = darkSky ? 'rgba(255,255,255,0.10)' : 'rgba(23, 73, 143, 0.09)';
-  ctx.fillStyle = darkSky ? 'rgba(255,255,255,0.42)' : 'rgba(23, 73, 143, 0.36)';
+  ctx.fillStyle = darkSky ? 'rgba(255,255,255,0.44)' : 'rgba(23, 73, 143, 0.36)';
   ctx.font = '700 12px Fredoka, sans-serif';
   const maxM = Math.ceil((game.cam.y + 700) / PX_PER_METER);
   for (let m = 5; m <= maxM; m += 5) {
@@ -3067,7 +3502,6 @@ function drawHeightGuides(ctx, w, h, game, toY, baseScale) {
     ctx.fillText(`${m}m`, 10, sy - 4);
   }
 
-  // Best-height flag (Endless / Daily) or Finish-height line (Challenge)
   const targetM = getCurrentBestTargetM(game);
   if (game.state !== 'home' && targetM > 0) {
     const sy = toY(targetM * PX_PER_METER);
@@ -3083,7 +3517,6 @@ function drawHeightGuides(ctx, w, h, game, toY, baseScale) {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Flag badge on the left/right edge, clamped inside screen
       const label = isChal ? `🏁 ${targetM}m` : `🏆 ${targetM}m`;
       ctx.font = '700 14px Fredoka, sans-serif';
       const tw = ctx.measureText(label).width + 20;
@@ -3108,11 +3541,10 @@ function drawWindVisuals(ctx, w, h, game, toX, toY, baseScale) {
   const alpha = game.state === 'home' ? 0.25 : smoothstep(14, 75, windMag);
   if (alpha <= 0.02) return;
 
-  const theme = getThemeById(game.save.theme);
+  const theme = getActiveTheme(game);
   ctx.save();
 
-  // Drifting colorful sprinkles (visual-only wind indicator!)
-  ctx.globalAlpha = alpha * 0.9;
+  ctx.globalAlpha = alpha * 0.92;
   for (let i = 0; i < game.sprinkles.length; i++) {
     const sp = game.sprinkles[i];
     const sx = toX(sp.x), sy = toY(sp.y);
@@ -3126,28 +3558,27 @@ function drawWindVisuals(ctx, w, h, game, toX, toY, baseScale) {
     ctx.beginPath();
     ctx.roundRect(-L * 0.5, -R, L, R * 2, R);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
     ctx.beginPath();
     ctx.roundRect(-L * 0.32, -R * 0.6, L * 0.5, R * 0.7, R * 0.4);
     ctx.fill();
     ctx.restore();
   }
 
-  // Subtle curved breeze ribbons when gust is noticeable
   if (game.state !== 'home' && windMag > 45) {
     const dir = Math.sign(game.world.windForce || game.world.windTarget) || 1;
     const t = game.world.tick * PHYS_DT;
-    ctx.globalAlpha = smoothstep(45, 160, windMag) * 0.36;
+    ctx.globalAlpha = smoothstep(45, 160, windMag) * 0.38;
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = Math.max(2, 3.2 * baseScale);
     ctx.lineCap = 'round';
     for (let k = 0; k < 4; k++) {
-      const rx = (((t * 210 * dir + k * 290) % (w + 240)) + (w + 240)) % (w + 240) - 120;
+      const rx = (((t * 215 * dir + k * 290) % (w + 240)) + (w + 240)) % (w + 240) - 120;
       const ry = h * (0.20 + k * 0.17) + Math.sin(t * 2.5 + k) * 14;
-      const len = 70 + (k % 2) * 35;
+      const len = 74 + (k % 2) * 35;
       ctx.beginPath();
       ctx.moveTo(rx - len * 0.5 * dir, ry);
-      ctx.quadraticCurveTo(rx, ry - 12, rx + len * 0.5 * dir, ry - 4);
+      ctx.quadraticCurveTo(rx, ry - 13, rx + len * 0.5 * dir, ry - 4);
       ctx.stroke();
     }
   }
@@ -3157,226 +3588,274 @@ function drawWindVisuals(ctx, w, h, game, toX, toY, baseScale) {
 function getBlockPalette(theme, colorIdx, specialId) {
   const base = theme.colors[colorIdx % theme.colors.length];
   if (specialId === 'heavy') {
-    return { base: '#3e2d52', hi: '#8c74ab', deep: '#1e122c', glow: '#b89ed6' };
+    return { base: '#3d2a54', hi: '#9c82bd', deep: '#1b0f2a', glow: '#cbb0eb' };
   }
   if (specialId === 'slippery') {
-    return { base: '#6fe6ff', hi: '#e3fbff', deep: '#2199c4', glow: '#ffffff' };
+    return { base: '#62e4ff', hi: '#e8fcff', deep: '#1791bf', glow: '#ffffff' };
   }
   if (specialId === 'sticky') {
-    return { base: '#ffaa1d', hi: '#ffea8a', deep: '#b86200', glow: '#fff4b8' };
+    return { base: '#ffaa14', hi: '#ffef99', deep: '#b85c00', glow: '#fff6c4' };
   }
   return base;
 }
 
-function drawGlossyBlock(ctx, px, py, n, cx, cy, angle, colorIdx, specialId, theme, gelLocked, toX, toY, scale, tick) {
+function drawGlossyBlock(ctx, px, py, n, cx, cy, angle, colorIdx, specialId, theme, gelLocked, squashFlash, toX, toY, scale, tick) {
   const pal = getBlockPalette(theme, colorIdx, specialId);
   const scx = toX(cx), scy = toY(cy);
 
   ctx.save();
 
-  // 1. Soft shadow offset slightly downward
+  // 1. Soft translucent colored contact shadow underneath
   ctx.save();
-  ctx.translate(0, 4 * scale);
+  ctx.translate(0, 4.5 * scale);
   traceSmoothClosedPoly(ctx, px, py, n, toX, toY);
-  ctx.fillStyle = 'rgba(15, 42, 92, 0.16)';
+  ctx.fillStyle = 'rgba(18, 46, 98, 0.16)';
   ctx.fill();
   ctx.restore();
 
-  // 2. Main translucent jelly body
+  // 2. Main translucent jelly body gradient
   traceSmoothClosedPoly(ctx, px, py, n, toX, toY);
-  const bodyAlpha = specialId === 'balloon' ? 0.78 : (theme.style === 'mochi' ? 0.96 : 0.90);
+  const bodyAlpha = specialId === 'balloon' ? 0.78 : (theme.style === 'mochi' ? 0.96 : 0.91);
   ctx.save();
   ctx.globalAlpha = bodyAlpha;
-  const g = ctx.createLinearGradient(scx, scy - 45 * scale, scx, scy + 45 * scale);
+  const g = ctx.createLinearGradient(scx, scy - 46 * scale, scx, scy + 46 * scale);
   g.addColorStop(0, pal.hi);
-  g.addColorStop(0.32, pal.base);
-  g.addColorStop(1, pal.deep);
+  g.addColorStop(0.28, pal.base);
+  g.addColorStop(0.84, pal.deep);
+  g.addColorStop(1, pal.base); // subtle bottom caustic bounce!
   ctx.fillStyle = g;
   ctx.fill();
   ctx.restore();
 
-  // 3. Clip inside the jelly shape for inner glow, theme textures, specials & glossy specular!
+  // 3. Volumetric interior clipped to live deformed jelly silhouette
   ctx.save();
   traceSmoothClosedPoly(ctx, px, py, n, toX, toY);
   ctx.clip();
 
-  // Subsurface inner jelly glow near bottom-center (skip extra radial gradient on tiny far-zoomed blocks)
-  if (scale >= 0.45) {
-    const ig = ctx.createRadialGradient(scx, scy + 12 * scale, 2, scx, scy + 8 * scale, 48 * scale);
+  // Inner translucent thick rim shadow (gives juicy 3D gelatin depth!)
+  if (scale >= 0.42) {
+    ctx.strokeStyle = pal.deep;
+    ctx.globalAlpha = 0.34;
+    ctx.lineWidth = Math.max(4, 10 * scale);
+    ctx.stroke();
+
+    // Luminous subsurface caustic core near lower-center
+    const ig = ctx.createRadialGradient(scx, scy + 15 * scale, 2, scx, scy + 10 * scale, 48 * scale);
     ig.addColorStop(0, pal.glow);
     ig.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.globalAlpha = theme.style === 'mochi' ? 0.30 : 0.44;
+    ctx.globalAlpha = theme.style === 'mochi' ? 0.32 : (0.50 + squashFlash * 0.22);
     ctx.fillStyle = ig;
-    ctx.fillRect(scx - 90 * scale, scy - 90 * scale, 180 * scale, 180 * scale);
+    ctx.fillRect(scx - 95 * scale, scy - 95 * scale, 190 * scale, 190 * scale);
     ctx.globalAlpha = 1;
   }
 
-  // Local rotated space for theme details & specular highlight
+  // Local rotated coordinates for theme garnishes, specials & glossy bevel reflections
   ctx.translate(scx, scy);
   ctx.rotate(-angle);
 
-  // Theme details
+  // Handcrafted Dessert Theme details
   if (theme.style === 'pudding' && specialId === 'normal') {
-    // Glossy caramel syrup cap across top edge with separate rounded drips
+    // Rich scalloped glossy caramel syrup cap with its own specular arc!
     ctx.fillStyle = theme.capColor;
-    ctx.fillRect(-80 * scale, -75 * scale, 160 * scale, 52 * scale);
-    fillCircle(ctx, -24 * scale, -22 * scale, 8 * scale);
-    fillCircle(ctx, 4 * scale, -18 * scale, 10 * scale);
-    fillCircle(ctx, 30 * scale, -22 * scale, 7.5 * scale);
-  } else if (theme.style === 'mochi' && specialId === 'normal') {
-    // Soft powdery blush oval
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+    ctx.fillRect(-85 * scale, -78 * scale, 170 * scale, 54 * scale);
+    fillCircle(ctx, -34 * scale, -23 * scale, 9 * scale);
+    fillCircle(ctx, -10 * scale, -18 * scale, 11 * scale);
+    fillCircle(ctx, 16 * scale, -22 * scale, 9.5 * scale);
+    fillCircle(ctx, 38 * scale, -20 * scale, 8 * scale);
+    ctx.fillStyle = 'rgba(255, 220, 175, 0.36)';
     ctx.beginPath();
-    ctx.ellipse(0, -14 * scale, 30 * scale, 12 * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(-14 * scale, -27 * scale, 18 * scale, 3.8 * scale, -0.1, 0, Math.PI * 2);
     ctx.fill();
+  } else if (theme.style === 'mochi' && specialId === 'normal') {
+    // Velvety mochi powder bloom + cute subtle pastel petal garnish
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(0, -14 * scale, 32 * scale, 13 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    fillCircle(ctx, -16 * scale, 6 * scale, 2.2 * scale);
+    fillCircle(ctx, 18 * scale, 10 * scale, 2.0 * scale);
+    fillCircle(ctx, 6 * scale, -4 * scale, 1.8 * scale);
   } else if (theme.style === 'gummy' && specialId === 'normal') {
-    // Sparkling sugar crystals
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    const pts = [[-22, -10], [18, -14], [-8, 12], [24, 8], [-28, 10], [4, -4]];
-    for (const [sx, sy] of pts) {
-      ctx.fillRect(sx * scale, sy * scale, 3 * scale, 3 * scale);
+    // Faceted twinkling sugar crystals
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    const pts = [[-22, -10], [18, -14], [-8, 12], [24, 8], [-28, 10], [4, -4], [12, 16]];
+    for (let i = 0; i < pts.length; i++) {
+      drawSparkleStar(ctx, pts[i][0] * scale, pts[i][1] * scale, 3.6 * scale, i * 0.5);
     }
-  } else if (specialId === 'normal' && scale >= 0.45) {
-    // Classic Jelly: separate clean translucent suspended air bubbles
-    ctx.fillStyle = 'rgba(255,255,255,0.36)';
-    fillCircle(ctx, -16 * scale, 9 * scale, 4.2 * scale);
-    fillCircle(ctx, 14 * scale, 13 * scale, 2.8 * scale);
-    fillCircle(ctx, 20 * scale, -2 * scale, 3.2 * scale);
+  } else if (specialId === 'normal' && scale >= 0.42) {
+    // Classic Fruit Jelly: clean translucent air bubbles with tiny rim highlights
+    ctx.fillStyle = 'rgba(255,255,255,0.40)';
+    fillCircle(ctx, -17 * scale, 10 * scale, 4.4 * scale);
+    fillCircle(ctx, 15 * scale, 14 * scale, 3.0 * scale);
+    fillCircle(ctx, 21 * scale, -2 * scale, 3.5 * scale);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    fillCircle(ctx, -18.5 * scale, 8.5 * scale, 1.4 * scale);
   }
 
-  // Special material visual signatures (100% readable without text!)
+  // Distinct Special Material Craftsmanship
   if (specialId === 'heavy') {
-    ctx.strokeStyle = 'rgba(255, 224, 150, 0.72)';
+    ctx.strokeStyle = 'rgba(255, 224, 150, 0.78)';
     ctx.lineWidth = 2.6 * scale;
     ctx.beginPath();
-    ctx.arc(0, 2 * scale, 12 * scale, 0, Math.PI * 2);
+    ctx.arc(0, 2 * scale, 13 * scale, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255, 224, 150, 0.78)';
-    fillCircle(ctx, 0, 2 * scale, 5 * scale);
+    ctx.fillStyle = 'rgba(255, 224, 150, 0.85)';
+    fillCircle(ctx, 0, 2 * scale, 5.2 * scale);
   } else if (specialId === 'bouncy') {
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
-    ctx.lineWidth = 3 * scale;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 3.2 * scale;
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(-14 * scale, 8 * scale);
-    ctx.lineTo(-7 * scale, -6 * scale);
+    ctx.moveTo(-16 * scale, 8 * scale);
+    ctx.lineTo(-8 * scale, -7 * scale);
     ctx.lineTo(0, 8 * scale);
-    ctx.lineTo(7 * scale, -6 * scale);
-    ctx.lineTo(14 * scale, 8 * scale);
+    ctx.lineTo(8 * scale, -7 * scale);
+    ctx.lineTo(16 * scale, 8 * scale);
     ctx.stroke();
   } else if (specialId === 'sticky') {
-    ctx.fillStyle = 'rgba(255, 246, 175, 0.72)';
-    fillCircle(ctx, -16 * scale, 6 * scale, 5.5 * scale);
-    fillCircle(ctx, 15 * scale, -4 * scale, 6.5 * scale);
-    fillCircle(ctx, 2 * scale, 12 * scale, 4.5 * scale);
+    ctx.fillStyle = 'rgba(255, 248, 185, 0.78)';
+    fillCircle(ctx, -17 * scale, 7 * scale, 5.8 * scale);
+    fillCircle(ctx, 16 * scale, -4 * scale, 6.8 * scale);
+    fillCircle(ctx, 2 * scale, 12 * scale, 4.6 * scale);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    fillCircle(ctx, 14 * scale, -6 * scale, 2.2 * scale);
   } else if (specialId === 'slippery') {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.44)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
     ctx.rotate(-0.45);
-    ctx.fillRect(-55 * scale, -6 * scale, 110 * scale, 7 * scale);
-    ctx.fillRect(-55 * scale, 10 * scale, 110 * scale, 4 * scale);
+    ctx.fillRect(-58 * scale, -8 * scale, 116 * scale, 8 * scale);
+    ctx.fillRect(-58 * scale, 9 * scale, 116 * scale, 4.5 * scale);
     ctx.rotate(0.45);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.lineWidth = 2 * scale;
-    ctx.beginPath();
-    ctx.moveTo(-7 * scale, 0); ctx.lineTo(7 * scale, 0);
-    ctx.moveTo(0, -7 * scale); ctx.lineTo(0, 7 * scale);
-    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+    drawSparkleStar(ctx, 0, 1 * scale, 9 * scale, 0);
   } else if (specialId === 'balloon') {
-    const bob = Math.sin(tick * 0.06 + cx) * 3 * scale;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-    fillCircle(ctx, -12 * scale, -2 * scale + bob, 6.2 * scale);
-    fillCircle(ctx, 10 * scale, 6 * scale - bob, 4.8 * scale);
-    fillCircle(ctx, 2 * scale, -12 * scale + bob * 0.7, 3.8 * scale);
+    const bob = Math.sin(tick * 0.06 + cx) * 3.2 * scale;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
+    fillCircle(ctx, -13 * scale, -1 * scale + bob, 6.4 * scale);
+    fillCircle(ctx, 11 * scale, 7 * scale - bob, 5.0 * scale);
+    fillCircle(ctx, 2 * scale, -12 * scale + bob * 0.7, 4.0 * scale);
   }
 
-  // Glossy specular top-left jelly highlight pill
+  // Sweeping glossy top-left specular ribbon + pinpoint glint + lower-right rim reflection
   if (theme.style !== 'mochi') {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.56)';
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.58 + squashFlash * 0.25})`;
     ctx.beginPath();
-    ctx.ellipse(-15 * scale, -15 * scale, 15 * scale, 5.2 * scale, -0.25, 0, Math.PI * 2);
+    ctx.ellipse(-14 * scale, -16 * scale, 17 * scale, 5.4 * scale, -0.22, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
-    fillCircle(ctx, -26 * scale, -10 * scale, 3 * scale);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+    fillCircle(ctx, -28 * scale, -10 * scale, 3.2 * scale);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+    ctx.beginPath();
+    ctx.ellipse(16 * scale, 15 * scale, 11 * scale, 3.2 * scale, -0.25, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.restore();
 
-  // 4. Outer crisp glossy outline (glows bright cyan-gold during Gel Lock!)
+  // 4. Outer crisp glossy outline (shimmers bright cyan-white during Gel Lock!)
   traceSmoothClosedPoly(ctx, px, py, n, toX, toY);
   if (gelLocked) {
-    ctx.lineWidth = Math.max(2.5, 4.5 * scale);
-    ctx.strokeStyle = '#7efaff';
+    ctx.lineWidth = Math.max(2.6, 4.8 * scale);
+    ctx.strokeStyle = '#85fbff';
     ctx.stroke();
   } else if (specialId === 'bouncy') {
-    ctx.lineWidth = Math.max(2.2, 3.6 * scale);
-    ctx.strokeStyle = '#d4ff66';
+    ctx.lineWidth = Math.max(2.2, 3.8 * scale);
+    ctx.strokeStyle = '#d4ff5c';
     ctx.stroke();
   } else if (specialId === 'sticky') {
-    ctx.lineWidth = Math.max(2.2, 3.6 * scale);
-    ctx.strokeStyle = '#fff099';
+    ctx.lineWidth = Math.max(2.2, 3.8 * scale);
+    ctx.strokeStyle = '#fff29c';
     ctx.stroke();
   } else {
     ctx.lineWidth = Math.max(1.8, 2.8 * scale);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
     ctx.stroke();
   }
 
   ctx.restore();
 }
 
+// Smooth glossy liquid goo bridges tucked cleanly between bonded jelly faces
 function drawGelBonds(ctx, world, theme, toX, toY, scale) {
   for (let i = 0; i < world.bonds.length; i++) {
     const bond = world.bonds[i];
     const a = getBlockById(world, bond.aId);
     const b = bond.bIsTrunk ? getTrunkBlockById(world, bond.bId) : getBlockById(world, bond.bId);
     if (!a || !b) continue;
-    const ax = toX(a.px[bond.ai]), ay = toY(a.py[bond.ai]);
-    const bx = toX(bond.bIsTrunk ? b.wx[bond.bi] : b.px[bond.bi]);
-    const by = toY(bond.bIsTrunk ? b.wy[bond.bi] : b.py[bond.bi]);
-    const mx = (ax + bx) * 0.5, my = (ay + by) * 0.5;
-    const dx = bx - ax, dy = by - ay;
-    const d = Math.hypot(dx, dy) || 1;
-    const nx = -dy / d, ny = dx / d;
+    // Tuck anchors slightly inward toward each block center so bridges sit cleanly along seams
+    const awx = lerp(a.px[bond.ai], a.cx, 0.16);
+    const awy = lerp(a.py[bond.ai], a.cy, 0.16);
+    const bRawX = bond.bIsTrunk ? b.wx[bond.bi] : b.px[bond.bi];
+    const bRawY = bond.bIsTrunk ? b.wy[bond.bi] : b.py[bond.bi];
+    const bwx = lerp(bRawX, b.cx, 0.16);
+    const bwy = lerp(bRawY, b.cy, 0.16);
+
+    const ax = toX(awx), ay = toY(awy);
+    const bx = toX(bwx), by = toY(bwy);
+    const d = Math.hypot(bx - ax, by - ay);
+    if (d < 1.5) continue;
 
     const pal = bond.sticky
-      ? { base: '#ffaa1d', hi: '#fff2a6' }
+      ? { base: '#ffaa14', hi: '#fff4a8' }
       : theme.colors[bond.colorIdx % theme.colors.length];
 
-    const endR = Math.max(4, 8 * scale);
-    const waist = Math.max(2.5, 5.2 * scale);
+    const thick = clamp((10.5 - d * 0.12) * scale, 3.0 * scale, 9.0 * scale);
 
-    // Pinched glossy jelly bridge silhouette
     ctx.save();
-    ctx.fillStyle = pal.base;
-    ctx.globalAlpha = 0.92;
-    ctx.beginPath();
-    ctx.moveTo(ax + nx * endR, ay + ny * endR);
-    ctx.quadraticCurveTo(mx + nx * waist * 0.4, my + ny * waist * 0.4, bx + nx * endR, by + ny * endR);
-    ctx.lineTo(bx - nx * endR, by - ny * endR);
-    ctx.quadraticCurveTo(mx - nx * waist * 0.4, my - ny * waist * 0.4, ax - nx * endR, ay - ny * endR);
-    ctx.closePath();
-    ctx.fill();
-
-    // Glossy specular sheen along bridge
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
-    ctx.lineWidth = Math.max(1.5, 2.4 * scale);
     ctx.lineCap = 'round';
+    // Translucent outer liquid sheen
+    ctx.strokeStyle = pal.base;
+    ctx.globalAlpha = 0.88;
+    ctx.lineWidth = thick;
     ctx.beginPath();
-    ctx.moveTo(ax + nx * endR * 0.35, ay + ny * endR * 0.35);
-    ctx.lineTo(bx + nx * endR * 0.35, by + ny * endR * 0.35);
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+
+    // Soft bright jelly core specular highlight
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.76)';
+    ctx.lineWidth = Math.max(1.4, thick * 0.34);
+    ctx.beginPath();
+    ctx.moveTo(ax - 1.2 * scale, ay);
+    ctx.lineTo(bx - 1.2 * scale, by);
     ctx.stroke();
     ctx.restore();
   }
 }
 
+// Subtle overhead ambient cast shadow directly beneath held/falling block on top of tower
+function drawCastLandingShadow(ctx, game, toX, toY, scale) {
+  if (game.state !== 'run') return;
+  const dr = game.dropper;
+  const spec = dr.holding;
+  if (!spec) return;
+  const top = getTowerTop(game.world, false);
+  const surfY = top.block ? top.block.maxY : 0;
+  const surfMinX = top.block ? top.block.minX : (game.world.platformX - PLAT_HALF);
+  const surfMaxX = top.block ? top.block.maxX : (game.world.platformX + PLAT_HALF);
+  const bw = (SHAPES[spec.shape].w * (spec.rotSteps % 2 ? 0.55 : 0.85)) * 0.5;
+  const left = Math.max(surfMinX + 4, dr.x - bw);
+  const right = Math.min(surfMaxX - 4, dr.x + bw);
+  if (right <= left + 4) return;
+
+  const dist = Math.max(40, dr.y - surfY);
+  const alpha = clamp(0.24 - dist * 0.00045, 0.06, 0.22);
+  ctx.save();
+  ctx.fillStyle = `rgba(16, 52, 112, ${alpha.toFixed(3)})`;
+  ctx.beginPath();
+  ctx.ellipse(toX((left + right) * 0.5), toY(surfY), ((right - left) * 0.5) * scale, Math.max(2.5, 4.5 * scale), 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawDropperBlob(ctx, dr, skin, tick, toX, toY, scale) {
-  const dx = toX(dr.x), dy = toY(dr.y);
+  const dx = toX(dr.x), dy = toY(dr.y + dr.recoilY);
   const br = 24 * scale;
 
   ctx.save();
   ctx.translate(dx, dy);
   ctx.rotate(dr.tilt * 0.28);
 
-  // Rainbow skin animates smoothly
   let bodyCol = skin.body;
   let deepCol = skin.deep;
   let hiCol = skin.hi;
@@ -3392,7 +3871,7 @@ function drawDropperBlob(ctx, dr, skin, tick, toX, toY, scale) {
     ctx.fillStyle = bodyCol;
     for (const side of [-1, 1]) {
       ctx.beginPath();
-      ctx.ellipse(side * 16 * scale, 18 * scale, 7 * scale, 6 * scale, side * 0.3, 0, Math.PI * 2);
+      ctx.ellipse(side * 16 * scale, 18 * scale, 7.2 * scale, 6 * scale, side * 0.3, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2 * scale;
@@ -3400,9 +3879,10 @@ function drawDropperBlob(ctx, dr, skin, tick, toX, toY, scale) {
     }
   }
 
-  // Squishy blob body
-  const breathe = 1 + Math.sin(tick * 0.08) * 0.035;
-  const g = ctx.createRadialGradient(-7 * scale, -8 * scale, 3 * scale, 0, 2 * scale, br * 1.3);
+  // Squishy recoil-reactive blob body
+  const recoilSq = clamp(dr.recoilY * 0.012, -0.14, 0.16);
+  const breathe = 1 + Math.sin(tick * 0.08) * 0.035 - recoilSq;
+  const g = ctx.createRadialGradient(-7 * scale, -8 * scale, 3 * scale, 0, 2 * scale, br * 1.32);
   g.addColorStop(0, hiCol);
   g.addColorStop(0.45, bodyCol);
   g.addColorStop(1, deepCol);
@@ -3415,10 +3895,10 @@ function drawDropperBlob(ctx, dr, skin, tick, toX, toY, scale) {
   ctx.strokeStyle = '#ffffff';
   ctx.stroke();
 
-  // Glossy specular shine on forehead
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+  // Glossy forehead specular shine
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
   ctx.beginPath();
-  ctx.ellipse(-9 * scale, -10 * scale, 7.5 * scale, 3.5 * scale, -0.35, 0, Math.PI * 2);
+  ctx.ellipse(-9 * scale, -10 * scale, 7.8 * scale, 3.6 * scale, -0.35, 0, Math.PI * 2);
   ctx.fill();
 
   // Skin hats & accessories!
@@ -3426,11 +3906,11 @@ function drawDropperBlob(ctx, dr, skin, tick, toX, toY, scale) {
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#cfe0f5';
     ctx.lineWidth = 1.8 * scale;
-    fillCircle(ctx, -8 * scale, -25 * scale, 9 * scale);
-    fillCircle(ctx, 0, -28 * scale, 11 * scale);
-    fillCircle(ctx, 8 * scale, -25 * scale, 9 * scale);
-    ctx.fillRect(-13 * scale, -23 * scale, 26 * scale, 8 * scale);
-    ctx.strokeRect(-13 * scale, -23 * scale, 26 * scale, 8 * scale);
+    fillCircle(ctx, -9 * scale, -26 * scale, 9.5 * scale);
+    fillCircle(ctx, 0, -29 * scale, 11.5 * scale);
+    fillCircle(ctx, 9 * scale, -26 * scale, 9.5 * scale);
+    ctx.fillRect(-14 * scale, -23 * scale, 28 * scale, 8 * scale);
+    ctx.strokeRect(-14 * scale, -23 * scale, 28 * scale, 8 * scale);
   } else if (skin.hat === 'crown') {
     ctx.fillStyle = '#ffc824';
     ctx.strokeStyle = '#b86c00';
@@ -3439,52 +3919,71 @@ function drawDropperBlob(ctx, dr, skin, tick, toX, toY, scale) {
     ctx.moveTo(-12 * scale, -17 * scale);
     ctx.lineTo(-14 * scale, -30 * scale);
     ctx.lineTo(-5 * scale, -23 * scale);
-    ctx.lineTo(0, -33 * scale);
+    ctx.lineTo(0, -34 * scale);
     ctx.lineTo(5 * scale, -23 * scale);
     ctx.lineTo(14 * scale, -30 * scale);
     ctx.lineTo(12 * scale, -17 * scale);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = '#ff4d79';
+    fillCircle(ctx, 0, -22 * scale, 2.5 * scale);
   } else if (skin.hat === 'cat') {
-    ctx.fillStyle = bodyCol;
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2 * scale;
     for (const side of [-1, 1]) {
+      ctx.fillStyle = bodyCol;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2 * scale;
       ctx.beginPath();
       ctx.moveTo(side * 8 * scale, -17 * scale);
-      ctx.lineTo(side * 19 * scale, -31 * scale);
+      ctx.lineTo(side * 19 * scale, -32 * scale);
       ctx.lineTo(side * 22 * scale, -12 * scale);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = '#ffb5cf';
+      ctx.beginPath();
+      ctx.moveTo(side * 11 * scale, -17 * scale);
+      ctx.lineTo(side * 18 * scale, -27 * scale);
+      ctx.lineTo(side * 19 * scale, -14 * scale);
+      ctx.closePath();
+      ctx.fill();
     }
   } else if (skin.hat === 'astro') {
-    ctx.strokeStyle = 'rgba(215, 245, 255, 0.9)';
+    ctx.strokeStyle = 'rgba(215, 245, 255, 0.92)';
     ctx.fillStyle = 'rgba(215, 245, 255, 0.16)';
     ctx.lineWidth = 2.6 * scale;
     ctx.beginPath();
-    ctx.arc(0, -1 * scale, br * 1.38, 0, Math.PI * 2);
+    ctx.arc(0, -1 * scale, br * 1.40, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.strokeStyle = '#ffe066';
     ctx.beginPath();
-    ctx.moveTo(0, -br * 1.38);
-    ctx.lineTo(0, -br * 1.75);
+    ctx.moveTo(0, -br * 1.40);
+    ctx.lineTo(0, -br * 1.78);
     ctx.stroke();
     ctx.fillStyle = '#ff5e8a';
-    ctx.beginPath();
-    ctx.arc(0, -br * 1.8, 3.8 * scale, 0, Math.PI * 2);
-    ctx.fill();
+    fillCircle(ctx, 0, -br * 1.82, 4 * scale);
+  } else if (skin.hat === 'rainbow') {
+    ctx.fillStyle = '#ffffff';
+    drawSparkleStar(ctx, -20 * scale, -20 * scale, 5.5 * scale, tick * 0.05);
+    drawSparkleStar(ctx, 22 * scale, -18 * scale, 4.5 * scale, -tick * 0.06);
   }
 
-  // Expressive eyes (look in travel direction, blink, widen when tower wobbles hard!)
+  // Expressive Eyes: happy ^ ^ on Perfect, blink, wide worried on heavy lean, look down after drop!
   const lookX = clamp(dr.vx / 220, -1, 1) * 3.5 * scale;
-  const eyeR = (dr.worry > 0.45 ? 4.8 : 4.1) * scale;
+  const lookY = dr.lookY * 3.0 * scale;
+  const eyeR = (dr.worry > 0.45 ? 4.9 : 4.2) * scale;
   for (const side of [-1, 1]) {
     const ex = side * 9 * scale + lookX;
     const ey = 0.5 * scale;
-    if (dr.blinking > 0) {
+    if (dr.happyTimer > 0) {
+      ctx.strokeStyle = '#14325c';
+      ctx.lineWidth = 2.6 * scale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(ex, ey + 2 * scale, 4.2 * scale, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    } else if (dr.blinking > 0) {
       ctx.strokeStyle = '#14325c';
       ctx.lineWidth = 2.4 * scale;
       ctx.lineCap = 'round';
@@ -3494,41 +3993,44 @@ function drawDropperBlob(ctx, dr, skin, tick, toX, toY, scale) {
       ctx.stroke();
     } else {
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(ex, ey, eyeR * 1.28, 0, Math.PI * 2);
-      ctx.fill();
+      fillCircle(ctx, ex, ey, eyeR * 1.30);
       ctx.fillStyle = '#14325c';
-      ctx.beginPath();
-      ctx.arc(ex + lookX * 0.25, ey, eyeR * 0.88, 0, Math.PI * 2);
-      ctx.fill();
+      fillCircle(ctx, ex + lookX * 0.25, ey + lookY * 0.45, eyeR * 0.88);
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(ex - 1.3 * scale, ey - 1.5 * scale, 1.5 * scale, 0, Math.PI * 2);
-      ctx.fill();
+      fillCircle(ctx, ex - 1.4 * scale, ey - 1.5 * scale, 1.6 * scale);
+      fillCircle(ctx, ex + 1.4 * scale, ey + 1.4 * scale, 0.9 * scale);
     }
   }
 
-  // Cheerful smile OR "holding breath" little O mouth when tower leans!
+  // Cheerful grin OR holding-breath O-mouth!
   ctx.strokeStyle = '#14325c';
-  ctx.lineWidth = 2 * scale;
+  ctx.lineWidth = 2.1 * scale;
   ctx.lineCap = 'round';
-  if (dr.worry > 0.45) {
+  if (dr.worry > 0.45 && dr.happyTimer <= 0) {
     ctx.beginPath();
-    ctx.arc(lookX * 0.5, 8.5 * scale, 3 * scale, 0, Math.PI * 2);
+    ctx.arc(lookX * 0.5, 8.8 * scale, 3.1 * scale, 0, Math.PI * 2);
     ctx.stroke();
+    // Animated blue nervous sweat drop!
+    const swY = -12 * scale + ((tick * 0.22) % 10) * scale;
+    ctx.fillStyle = '#7ce4ff';
+    ctx.beginPath();
+    ctx.moveTo(22 * scale, swY - 5 * scale);
+    ctx.quadraticCurveTo(26 * scale, swY + 2 * scale, 22 * scale, swY + 4 * scale);
+    ctx.quadraticCurveTo(18 * scale, swY + 2 * scale, 22 * scale, swY - 5 * scale);
+    ctx.fill();
   } else {
     ctx.beginPath();
-    ctx.arc(lookX * 0.5, 6.5 * scale, 4.2 * scale, 0.2, Math.PI - 0.2);
+    ctx.arc(lookX * 0.5, 6.2 * scale, 4.4 * scale, 0.18, Math.PI - 0.18);
     ctx.stroke();
   }
 
   // Rosy cheeks
-  ctx.fillStyle = 'rgba(255, 110, 155, 0.42)';
+  ctx.fillStyle = 'rgba(255, 110, 155, 0.45)';
   ctx.beginPath();
-  ctx.ellipse(-16 * scale, 5 * scale, 4.2 * scale, 2.6 * scale, 0, 0, Math.PI * 2);
+  ctx.ellipse(-16 * scale, 5 * scale, 4.4 * scale, 2.6 * scale, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
-  ctx.ellipse(16 * scale, 5 * scale, 4.2 * scale, 2.6 * scale, 0, 0, Math.PI * 2);
+  ctx.ellipse(16 * scale, 5 * scale, 4.4 * scale, 2.6 * scale, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
@@ -3536,31 +4038,28 @@ function drawDropperBlob(ctx, dr, skin, tick, toX, toY, scale) {
 
 function drawNextBubble(ctx, dr, theme, toX, toY, scale) {
   if (!dr.next) return;
-  const dx = toX(dr.x), dy = toY(dr.y);
+  const dx = toX(dr.x), dy = toY(dr.y + dr.recoilY);
   const bx = dx + 60 * scale, by = dy - 16 * scale;
   const r = 23 * scale;
 
   ctx.save();
-  // Little thought-bubble connector dots
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
   fillCircle(ctx, dx + 32 * scale, dy - 4 * scale, 4 * scale);
   fillCircle(ctx, dx + 41 * scale, dy - 9 * scale, 5.5 * scale);
 
-  // Main bubble
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-  ctx.beginPath();
-  ctx.arc(bx, by, r, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+  fillCircle(ctx, bx, by, r);
   ctx.strokeStyle = '#8ec4fa';
   ctx.lineWidth = 2.4 * scale;
+  ctx.beginPath();
+  ctx.arc(bx, by, r, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Mini preview of next shape + rotation + color/special
   const nSpec = dr.next;
   const nRing = rotateRing(SHAPES[nSpec.shape].ring, nSpec.rotSteps);
   const nn = nRing.length >> 1;
   const pal = getBlockPalette(theme, nSpec.colorIdx, nSpec.special);
-  const s = 0.23 * scale;
+  const s = 0.28 * scale;
   ctx.fillStyle = pal.base;
   ctx.beginPath();
   for (let i = 0; i < nn; i++) {
@@ -3571,16 +4070,13 @@ function drawNextBubble(ctx, dr, theme, toX, toY, scale) {
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
 
-  // Tiny special badge dot in bubble if special
   if (nSpec.special !== 'normal') {
     const dotCol = { heavy: '#ffe096', bouncy: '#c8ff4d', sticky: '#ffea75', slippery: '#ffffff', balloon: '#ffd4f5' }[nSpec.special] || '#fff';
     ctx.fillStyle = dotCol;
-    ctx.beginPath();
-    ctx.arc(bx, by, 4 * scale, 0, Math.PI * 2);
-    ctx.fill();
+    fillCircle(ctx, bx, by, 4 * scale);
   }
   ctx.restore();
 }
@@ -3589,17 +4085,15 @@ function drawFirstDropHand(ctx, game, toX, toY, scale) {
   if (!game.firstDropHint || game.state !== 'run' || !game.dropper.holding) return;
   const pulse = 0.5 + 0.5 * Math.sin(game.hintPulse);
   const hx = toX(game.dropper.x);
-  const hy = toY(game.dropper.y - 110) + pulse * 10 * scale;
+  const hy = toY(game.dropper.y - 115) + pulse * 10 * scale;
 
   ctx.save();
-  // Expanding tap ripple ring
-  ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - pulse) * 0.9})`;
-  ctx.lineWidth = 3 * scale;
+  ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - pulse) * 0.92})`;
+  ctx.lineWidth = 3.2 * scale;
   ctx.beginPath();
-  ctx.arc(hx, hy - 14 * scale, (14 + pulse * 24) * scale, 0, Math.PI * 2);
+  ctx.arc(hx, hy - 14 * scale, (14 + pulse * 26) * scale, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Clean vector pointing-hand icon (no text needed!)
   ctx.translate(hx, hy);
   ctx.scale(scale * (0.95 + (1 - pulse) * 0.08), scale * (0.95 + (1 - pulse) * 0.08));
   ctx.fillStyle = '#ffffff';
@@ -3607,7 +4101,6 @@ function drawFirstDropHand(ctx, game, toX, toY, scale) {
   ctx.lineWidth = 3;
   ctx.lineJoin = 'round';
   ctx.beginPath();
-  // Index finger + rounded palm silhouette
   ctx.roundRect(-6, -24, 12, 26, 6);
   ctx.roundRect(-14, -4, 30, 24, 10);
   ctx.fill();
@@ -3637,8 +4130,8 @@ function renderGame(ctx, canvas, game) {
   const toY = wy => originY - wy * baseScale;
 
   const world = game.world;
-  const theme = getThemeById(game.save.theme);
-  const skin = getSkinById(game.save.skin);
+  const theme = getActiveTheme(game);
+  const skin = getActiveSkin(game);
   const tick = world.tick;
 
   // 1. Height-evolving background
@@ -3647,35 +4140,49 @@ function renderGame(ctx, canvas, game) {
   // 2. Meter guides + Best/Target flag
   drawHeightGuides(ctx, w, h, game, toY, baseScale);
 
-  // 3. Drifting sprinkle wind cues (behind blocks)
+  // 3. Visual-only wind sprinkles & breeze ribbons
   drawWindVisuals(ctx, w, h, game, toX, toY, baseScale);
 
-  // 4. Glossy dessert pedestal / moving tray
+  // 4. Scalloped Porcelain Cake-Stand Pedestal (or Moving Tray)
   const platL = toX(world.platformX - PLAT_HALF);
   const platT = toY(0);
   const platW = PLAT_HALF * 2 * baseScale;
   const platH = PLAT_THICK * baseScale;
+  const platCx = toX(world.platformX);
 
-  // Moving-tray track rail when platform moves
   if (world.platformAmp > 0) {
     const railL = toX(-world.platformAmp - PLAT_HALF * 0.6);
     const railW = (world.platformAmp * 2 + PLAT_HALF * 1.2) * baseScale;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
     ctx.beginPath();
-    ctx.roundRect(railL, platT + platH * 0.55, railW, 8 * baseScale, 4 * baseScale);
+    ctx.roundRect(railL, platT + platH * 0.55, railW, 9 * baseScale, 4.5 * baseScale);
+    ctx.fill();
+  } else {
+    // Porcelain cake-stand pedestal base stem
+    const stemGrad = ctx.createLinearGradient(platCx - 38 * baseScale, platT, platCx + 38 * baseScale, platT);
+    stemGrad.addColorStop(0, '#96bae3');
+    stemGrad.addColorStop(0.4, '#eef7ff');
+    stemGrad.addColorStop(1, '#79a2d4');
+    ctx.fillStyle = stemGrad;
+    ctx.beginPath();
+    ctx.moveTo(platCx - 24 * baseScale, platT + platH - 2);
+    ctx.lineTo(platCx + 24 * baseScale, platT + platH - 2);
+    ctx.lineTo(platCx + 42 * baseScale, platT + platH + 34 * baseScale);
+    ctx.lineTo(platCx - 42 * baseScale, platT + platH + 34 * baseScale);
+    ctx.closePath();
     ctx.fill();
   }
 
-  // Cake-stand pedestal stem & plate
+  // Pedestal plate shadow
   ctx.fillStyle = 'rgba(15, 42, 92, 0.18)';
   ctx.beginPath();
-  ctx.roundRect(platL + 4 * baseScale, platT + 6 * baseScale, platW, platH, 12 * baseScale);
+  ctx.roundRect(platL + 3 * baseScale, platT + 6 * baseScale, platW, platH, 12 * baseScale);
   ctx.fill();
 
   const pGrad = ctx.createLinearGradient(platL, platT, platL, platT + platH);
   pGrad.addColorStop(0, '#ffffff');
-  pGrad.addColorStop(0.35, '#d6ebff');
-  pGrad.addColorStop(1, '#7ea8dc');
+  pGrad.addColorStop(0.38, '#dceeff');
+  pGrad.addColorStop(1, '#84aee0');
   ctx.fillStyle = pGrad;
   ctx.beginPath();
   ctx.roundRect(platL, platT, platW, platH, 12 * baseScale);
@@ -3684,10 +4191,10 @@ function renderGame(ctx, canvas, game) {
   ctx.lineWidth = 2.5 * baseScale;
   ctx.stroke();
 
-  // Center target tick on platform
-  ctx.fillStyle = '#ff6b9d';
+  // Center alignment cherry-pink pill on platform
+  ctx.fillStyle = '#ff6399';
   ctx.beginPath();
-  ctx.roundRect(toX(world.platformX) - 14 * baseScale, platT + 3 * baseScale, 28 * baseScale, 5 * baseScale, 3 * baseScale);
+  ctx.roundRect(platCx - 16 * baseScale, platT + 3.5 * baseScale, 32 * baseScale, 5 * baseScale, 2.5 * baseScale);
   ctx.fill();
 
   // 5. Frozen trunk blocks (viewport-culled)
@@ -3695,7 +4202,7 @@ function renderGame(ctx, canvas, game) {
   for (let i = 0; i < trBlocks.length; i++) {
     const tb = trBlocks[i];
     if (toY(tb.minY) < -80 || toY(tb.maxY) > h + 80) continue;
-    drawGlossyBlock(ctx, tb.wx, tb.wy, tb.n, tb.cx, tb.cy, world.trunk.angle, tb.colorIdx, tb.specialId, theme, false, toX, toY, baseScale, tick);
+    drawGlossyBlock(ctx, tb.wx, tb.wy, tb.n, tb.cx, tb.cy, world.trunk.angle, tb.colorIdx, tb.specialId, theme, false, 0, toX, toY, baseScale, tick);
   }
 
   // 6. Active soft-body blocks
@@ -3703,13 +4210,16 @@ function renderGame(ctx, canvas, game) {
   const gelLock = world.gelLockTimer > 0 || world.gelLockDrops > 0;
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i];
-    drawGlossyBlock(ctx, b.px, b.py, b.n, b.cx, b.cy, b.angle, b.colorIdx, b.specialId, theme, gelLock && !b.falling, toX, toY, baseScale, tick);
+    drawGlossyBlock(ctx, b.px, b.py, b.n, b.cx, b.cy, b.angle, b.colorIdx, b.specialId, theme, gelLock && !b.falling, b.squashFlash, toX, toY, baseScale, tick);
   }
 
-  // 7. Glossy gel bridges
+  // 7. Glossy curved metaball gel bridges
   drawGelBonds(ctx, world, theme, toX, toY, baseScale);
 
-  // 8. Dropper blob + held block + next preview bubble (shown in run & home showcase)
+  // 8. Subtle cast landing shadow on top of stack
+  drawCastLandingShadow(ctx, game, toX, toY, baseScale);
+
+  // 9. Dropper blob + held block + next preview bubble
   if (game.state === 'run' || game.state === 'home') {
     const dr = game.dropper;
     if (dr.holding) {
@@ -3718,13 +4228,13 @@ function renderGame(ctx, canvas, game) {
       const n = ring.length >> 1;
       const halfH = getHeldBlockHalfH(spec);
       const ct = Math.cos(dr.tilt * 0.14), st = Math.sin(dr.tilt * 0.14);
-      const heldCy = dr.y - 22 - halfH;
+      const heldCy = dr.y + dr.recoilY - 22 - halfH;
       for (let i = 0; i < n; i++) {
         const rx = ring[i * 2], ry = ring[i * 2 + 1];
         _heldX[i] = dr.x + rx * ct - ry * st;
         _heldY[i] = heldCy + rx * st + ry * ct;
       }
-      drawGlossyBlock(ctx, _heldX, _heldY, n, dr.x, heldCy, dr.tilt * 0.14, spec.colorIdx, spec.special, theme, false, toX, toY, baseScale, tick);
+      drawGlossyBlock(ctx, _heldX, _heldY, n, dr.x, heldCy, dr.tilt * 0.14, spec.colorIdx, spec.special, theme, false, 0, toX, toY, baseScale, tick);
     }
     drawDropperBlob(ctx, dr, skin, tick, toX, toY, baseScale);
     if (game.state === 'run') {
@@ -3733,12 +4243,12 @@ function renderGame(ctx, canvas, game) {
     }
   }
 
-  // 9. Perfect splash rings, goo particles & floating icon popups
+  // 10. Perfect splash rings, goo & star confetti particles, floating popups
   for (let i = 0; i < game.rings.length; i++) {
     const r = game.rings[i];
     ctx.globalAlpha = clamp(r.life / r.maxLife, 0, 1);
     ctx.strokeStyle = r.color;
-    ctx.lineWidth = Math.max(2, 4.5 * baseScale);
+    ctx.lineWidth = Math.max(2, 4.8 * baseScale);
     ctx.beginPath();
     ctx.arc(toX(r.x), toY(r.y), r.r * baseScale, 0, Math.PI * 2);
     ctx.stroke();
@@ -3749,9 +4259,11 @@ function renderGame(ctx, canvas, game) {
     const p = game.particles[i];
     ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
     ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.arc(toX(p.x), toY(p.y), p.r * baseScale, 0, Math.PI * 2);
-    ctx.fill();
+    if (p.star) {
+      drawSparkleStar(ctx, toX(p.x), toY(p.y), p.r * baseScale * 1.4, p.life * 7);
+    } else {
+      fillCircle(ctx, toX(p.x), toY(p.y), p.r * baseScale);
+    }
   }
   ctx.globalAlpha = 1;
 
@@ -3760,13 +4272,33 @@ function renderGame(ctx, canvas, game) {
     const a = clamp(pop.life / pop.maxLife, 0, 1);
     ctx.save();
     ctx.globalAlpha = a;
-    ctx.font = `700 ${Math.round(22 * pop.scale * baseScale)}px Fredoka, sans-serif`;
+    ctx.font = `700 ${Math.round(23 * pop.scale * baseScale)}px Fredoka, sans-serif`;
     ctx.textAlign = 'center';
-    ctx.lineWidth = 4 * baseScale;
+    ctx.lineWidth = 4.5 * baseScale;
     ctx.strokeStyle = '#17498f';
     ctx.strokeText(pop.text, toX(pop.x), toY(pop.y));
     ctx.fillStyle = pop.color;
     ctx.fillText(pop.text, toX(pop.x), toY(pop.y));
+    ctx.restore();
+  }
+
+  // Non-blocking sleek level intro toast pill (auto-fades in 2s)
+  if (game.state === 'run' && game.toastTimer > 0 && game.toastText) {
+    ctx.save();
+    ctx.globalAlpha = clamp(game.toastTimer * 1.6, 0, 0.94);
+    ctx.font = '700 16px Fredoka, sans-serif';
+    const tw = ctx.measureText(game.toastText).width + 32;
+    const tx = (w - tw) * 0.5, ty = 78;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(tx, ty, tw, 34, 17);
+    ctx.fill();
+    ctx.strokeStyle = '#9cc6f5';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = '#17498f';
+    ctx.textAlign = 'center';
+    ctx.fillText(game.toastText, w * 0.5, ty + 22);
     ctx.restore();
   }
 
@@ -3775,15 +4307,22 @@ function renderGame(ctx, canvas, game) {
 
 // ---- 05-audio.js ----
 // ============================================================
-// Procedural Web Audio SFX + Light Music Loop (Zero Audio Files)
-// Starts strictly after first user gesture; mutes cleanly during ads/blur.
+// Rich Layered Procedural Web Audio SFX + Altitude-Aware Music Loop
+// Zero audio files; unlocks strictly after first click/tap/key.
 // ============================================================
 const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
-const MUSIC_NOTES = [
-  523.25, 659.25, 783.99, 659.25,
-  587.33, 739.99, 880.00, 739.99,
-  440.00, 523.25, 659.25, 523.25,
-  392.00, 493.88, 587.33, 493.88
+// Cheerful pastel dessert-cafe melody + bass progression (16 steps, ~114 BPM)
+const MELODY = [
+  523.25, 659.25, 783.99, 1046.5,
+  880.00, 783.99, 659.25, 587.33,
+  659.25, 783.99, 880.00, 783.99,
+  659.25, 587.33, 523.25, 392.00
+];
+const BASS = [
+  130.81, 0, 196.00, 0,
+  174.61, 0, 220.00, 0,
+  146.83, 0, 220.00, 0,
+  196.00, 0, 146.83, 0
 ];
 
 const AUDIO = {
@@ -3793,7 +4332,7 @@ const AUDIO = {
   noiseBuf: null,
   sfxOn: true,
   musicOn: true,
-  level: 0.55,
+  level: 0.56,
   voices: 0,
   last: {},
   musicTimer: null,
@@ -3806,7 +4345,7 @@ const AUDIO = {
         if (!AC) return;
         this.ctx = new AC();
         const comp = this.ctx.createDynamicsCompressor();
-        comp.threshold.value = -16;
+        comp.threshold.value = -15;
         comp.ratio.value = 4;
         this.master = this.ctx.createGain();
         this.master.gain.value = this.level;
@@ -3847,15 +4386,27 @@ const AUDIO = {
       if (!this.musicOn || !this.ctx || this.ctx.state !== 'running') return;
       if (typeof PORTAL !== 'undefined' && (PORTAL.ad || PORTAL.mute)) return;
       if (document.hidden) return;
-      const freq = MUSIC_NOTES[this.musicStep % MUSIC_NOTES.length];
-      const isBass = this.musicStep % 4 === 0;
+      const step = this.musicStep % MELODY.length;
       this.musicStep++;
       const t = this.ctx.currentTime + 0.02;
-      this._osc('sine', freq, freq, 0.24, 0.28, t, 0.01, this.musicGain);
-      if (isBass) {
-        this._osc('triangle', freq * 0.5, freq * 0.5, 0.42, 0.22, t, 0.015, this.musicGain);
+      const mFreq = MELODY[step];
+      const bFreq = BASS[step];
+
+      // Warm marimba melody note
+      this._osc('triangle', mFreq, mFreq, 0.22, 0.24, t, 0.008, this.musicGain);
+      this._osc('sine', mFreq * 2, mFreq * 2, 0.10, 0.07, t, 0.005, this.musicGain);
+
+      // Bouncy bassline on alternating beats
+      if (bFreq > 0) {
+        this._osc('sine', bFreq, bFreq * 0.99, 0.34, 0.30, t, 0.012, this.musicGain);
       }
-    }, 265);
+
+      // Soft airy bell sparkle when climbing high in Clouds / Space!
+      const alt = (typeof GAME !== 'undefined' && GAME.heightM) ? GAME.heightM : 0;
+      if (alt >= 22 && step % 2 === 1) {
+        this._osc('sine', mFreq * 2, mFreq * 2, 0.26, 0.06, t + 0.04, 0.015, this.musicGain);
+      }
+    }, 255);
   },
 
   _env(g, t0, a, peak, dur) {
@@ -3905,74 +4456,90 @@ const AUDIO = {
     if (!this.sfxOn || !this.ctx || this.ctx.state !== 'running') return;
     if (typeof PORTAL !== 'undefined' && (PORTAL.ad || PORTAL.mute)) return;
     const now = this.ctx.currentTime;
-    const gap = { squelch: 0.05, boing: 0.06, bond: 0.05, wind: 0.9, click: 0.03 }[name] || 0.03;
+    const gap = { squelch: 0.045, boing: 0.06, bond: 0.05, wind: 0.9, wobble: 0.45, click: 0.03 }[name] || 0.03;
     if (this.last[name] && now - this.last[name] < gap) return;
-    if (this.voices > 24 && !['splat', 'win', 'perfect', 'gellock', 'hurt'].includes(name)) return;
+    if (this.voices > 26 && !['splat', 'win', 'perfect', 'gellock', 'hurt', 'milestone'].includes(name)) return;
     this.last[name] = now;
     const t = now + 0.005;
 
     switch (name) {
       case 'drop':
-        this._osc('sine', 420, 230, 0.09, 0.12, t);
+        this._osc('sine', 460, 220, 0.08, 0.11, t);
         break;
       case 'squelch':
-        // Juicy jelly squash + subtle wobble bounce
-        this._osc('sine', 290 * param, 92, 0.14, 0.22, t);
-        this._osc('triangle', 140 * param, 260 * param, 0.11, 0.10, t + 0.05);
-        this._noise(0.09, 0.11, t, 'bandpass', 1200, 380, 2.2);
+        // Lush multi-layered jelly squelch + secondary rubbery wobble pop
+        this._osc('sine', 310 * param, 88, 0.14, 0.24, t);
+        this._osc('triangle', 120 * param, 275 * param, 0.11, 0.12, t + 0.045);
+        this._osc('sine', 240 * param, 170 * param, 0.09, 0.07, t + 0.12);
+        this._noise(0.085, 0.12, t, 'bandpass', 1350, 360, 2.4);
         break;
       case 'thud':
-        this._osc('sine', 145, 48, 0.22, 0.30, t);
-        this._noise(0.12, 0.16, t, 'lowpass', 650, 120, 1.2);
+        this._osc('sine', 135, 42, 0.26, 0.32, t);
+        this._osc('triangle', 95, 52, 0.18, 0.14, t + 0.03);
+        this._noise(0.14, 0.18, t, 'lowpass', 620, 110, 1.3);
         break;
       case 'boing':
-        this._osc('sine', 190, 520, 0.14, 0.22, t);
-        this._osc('sine', 520, 290, 0.16, 0.14, t + 0.11);
-        this._osc('sine', 290, 410, 0.12, 0.08, t + 0.24);
+        this._osc('sine', 180, 560, 0.13, 0.22, t);
+        this._osc('sine', 560, 270, 0.15, 0.15, t + 0.10);
+        this._osc('sine', 270, 440, 0.14, 0.10, t + 0.22);
+        this._osc('sine', 440, 330, 0.10, 0.05, t + 0.34);
+        break;
+      case 'wobble':
+        // Subtle comical rubbery creak when tower leans precariously!
+        this._osc('sine', 175, 235, 0.14, 0.09, t);
+        this._osc('sine', 235, 165, 0.16, 0.07, t + 0.12);
         break;
       case 'perfect': {
-        // Rising musical ding with streak!
+        // Rising luminous harmonic bell ding with combo streak
         const idx = clamp((param | 0) - 1, 0, PENTATONIC.length - 1);
         const f = PENTATONIC[idx];
-        this._osc('triangle', f, f * 1.005, 0.24, 0.20, t);
-        this._osc('sine', f * 2, f * 2, 0.18, 0.09, t + 0.015);
+        this._osc('triangle', f, f * 1.004, 0.26, 0.22, t);
+        this._osc('sine', f * 1.5, f * 1.5, 0.20, 0.10, t + 0.02);
+        this._osc('sine', f * 2, f * 2, 0.18, 0.09, t + 0.035);
         break;
       }
       case 'gellock':
-        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) =>
-          this._osc('triangle', f, f, 0.26, 0.16, t + i * 0.045)
+        [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) =>
+          this._osc('triangle', f, f, 0.28, 0.15, t + i * 0.04)
+        );
+        break;
+      case 'milestone':
+        [659.25, 783.99, 1046.5, 1318.5].forEach((f, i) =>
+          this._osc('triangle', f, f, 0.24, 0.14, t + i * 0.065)
         );
         break;
       case 'bond':
-        this._osc('sine', 420, 740, 0.10, 0.12, t);
+        this._osc('sine', 420, 760, 0.11, 0.13, t);
+        this._osc('sine', 640, 920, 0.08, 0.07, t + 0.04);
         break;
       case 'wind':
-        this._noise(0.65, 0.09, t, 'bandpass', 340, 1100, 2.5, 0.18);
+        this._noise(0.70, 0.09, t, 'bandpass', 320, 1150, 2.5, 0.18);
         break;
       case 'hurt':
-        this._osc('sine', 240, 95, 0.22, 0.22, t);
-        this._osc('triangle', 180, 80, 0.24, 0.14, t + 0.06);
+        this._osc('sine', 250, 90, 0.24, 0.24, t);
+        this._osc('triangle', 180, 75, 0.26, 0.15, t + 0.06);
         break;
       case 'splat':
-        // Big comedic jelly splat + wobbly boings!
-        this._noise(0.42, 0.28, t, 'lowpass', 1400, 160, 1.2);
-        this._osc('sawtooth', 260, 62, 0.34, 0.16, t);
-        this._osc('sine', 165, 380, 0.16, 0.16, t + 0.14);
-        this._osc('sine', 380, 130, 0.24, 0.14, t + 0.26);
-        this._noise(0.18, 0.16, t + 0.12, 'bandpass', 950, 240, 2.0);
+        // Big comedic multi-boing jelly cascade splat!
+        this._noise(0.46, 0.30, t, 'lowpass', 1500, 140, 1.3);
+        this._osc('sawtooth', 290, 58, 0.38, 0.16, t);
+        this._osc('sine', 160, 410, 0.15, 0.17, t + 0.12);
+        this._osc('sine', 410, 125, 0.22, 0.14, t + 0.24);
+        this._osc('sine', 220, 350, 0.14, 0.10, t + 0.38);
+        this._noise(0.20, 0.18, t + 0.12, 'bandpass', 980, 220, 2.0);
         break;
       case 'win':
-        [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5].forEach((f, i) =>
-          this._osc('triangle', f, f, 0.22, 0.15, t + i * 0.08)
+        [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) =>
+          this._osc('triangle', f, f, 0.24, 0.15, t + i * 0.075)
         );
         break;
       case 'coin':
       case 'buy':
-        this._osc('sine', 1174.66, 1174.66, 0.08, 0.12, t);
-        this._osc('sine', 1567.98, 1567.98, 0.15, 0.12, t + 0.06);
+        this._osc('sine', 1174.66, 1174.66, 0.08, 0.13, t);
+        this._osc('sine', 1567.98, 1567.98, 0.16, 0.13, t + 0.06);
         break;
       case 'click':
-        this._osc('sine', 960, 720, 0.035, 0.07, t);
+        this._osc('sine', 980, 740, 0.035, 0.07, t);
         break;
     }
   }
@@ -4465,7 +5032,7 @@ function syncScreens(game) {
 function updateHudLive(game) {
   if (game.state !== 'run' && game.state !== 'collapse' && game.state !== 'win_anim') return;
 
-  // Hearts
+  // Hearts + damage shake flash
   const heartsEl = $('hudHearts');
   if (heartsEl) {
     let html = '';
@@ -4476,6 +5043,7 @@ function updateHudLive(game) {
       heartsEl.innerHTML = html;
       heartsEl._last = html;
     }
+    heartsEl.classList.toggle('hurt', game.heartFlash > 0.15);
   }
 
   // Height & target / best
@@ -4557,6 +5125,23 @@ function renderChallengesGrid(game) {
   }
 }
 
+function makeSkinSvg(skin) {
+  const fill = skin.hat === 'rainbow' ? 'url(#prismG)' : skin.body;
+  let hatSvg = '';
+  if (skin.hat === 'chef') {
+    hatSvg = '<circle cx="24" cy="14" r="6" fill="#fff"/><circle cx="32" cy="11" r="7" fill="#fff"/><circle cx="40" cy="14" r="6" fill="#fff"/><rect x="21" y="16" width="22" height="6" rx="2" fill="#fff" stroke="#cfe0f5" stroke-width="1.4"/>';
+  } else if (skin.hat === 'crown') {
+    hatSvg = '<polygon points="22,22 20,10 27,16 32,7 37,16 44,10 42,22" fill="#ffc824" stroke="#b86c00" stroke-width="1.6" stroke-linejoin="round"/>';
+  } else if (skin.hat === 'cat') {
+    hatSvg = `<polygon points="18,24 14,10 26,18" fill="${skin.body}" stroke="#fff" stroke-width="2"/><polygon points="46,24 50,10 38,18" fill="${skin.body}" stroke="#fff" stroke-width="2"/>`;
+  } else if (skin.hat === 'astro') {
+    hatSvg = '<circle cx="32" cy="36" r="22" fill="rgba(215,245,255,0.22)" stroke="#c8f2ff" stroke-width="2.4"/><line x1="32" y1="14" x2="32" y2="7" stroke="#ffe066" stroke-width="2.2"/><circle cx="32" cy="6" r="3" fill="#ff5e8a"/>';
+  } else if (skin.hat === 'rainbow') {
+    hatSvg = '<defs><linearGradient id="prismG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff5c93"/><stop offset="50%" stop-color="#ffd43b"/><stop offset="100%" stop-color="#3ba8ff"/></linearGradient></defs>';
+  }
+  return `<svg class="skin-svg" viewBox="0 0 64 56" xmlns="http://www.w3.org/2000/svg">${hatSvg}<ellipse cx="32" cy="36" rx="18" ry="14" fill="${fill}" stroke="#fff" stroke-width="2.5"/><ellipse cx="25" cy="29" rx="5.5" ry="2.5" transform="rotate(-18 25 29)" fill="rgba(255,255,255,0.65)"/><circle cx="26" cy="36" r="3.1" fill="#14325c"/><circle cx="38" cy="36" r="3.1" fill="#14325c"/><circle cx="25" cy="35" r="1.1" fill="#fff"/><circle cx="37" cy="35" r="1.1" fill="#fff"/><path d="M29 41 Q32 44 35 41" fill="none" stroke="#14325c" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+}
+
 function renderShopScreen(game) {
   if ($('shopCoins')) $('shopCoins').textContent = String(game.save.coins);
   for (const tab of ['theme', 'skin', 'world']) {
@@ -4580,21 +5165,18 @@ function renderShopScreen(game) {
   for (const item of list) {
     const isOwned = unlocked.includes(item.id);
     const isEq = equipped === item.id;
+    const isPrev = !isOwned && game.preview[UI.shopTab] === item.id;
     const canBuy = !isOwned && game.save.coins >= item.price;
 
     const card = document.createElement('button');
-    card.className = 'shop-card' + (isEq ? ' equipped' : '') + (!isOwned && !canBuy ? ' unaffordable' : '');
+    card.className = 'shop-card' + (isEq ? ' equipped' : '') + (isPrev ? ' previewing' : '') + (!isOwned && !canBuy ? ' unaffordable' : '');
     card.dataset.id = item.id;
 
-    // Swatch preview
     let swatchHtml = '';
     if (UI.shopTab === 'theme') {
-      swatchHtml = `<span class="swatch-row">${item.colors.map(c => `<i style="background:${c.base}"></i>`).join('')}</span>`;
+      swatchHtml = `<span class="swatch-row">${item.colors.map(c => `<i style="background:linear-gradient(180deg,${c.hi},${c.base} 50%,${c.deep})"></i>`).join('')}</span>`;
     } else if (UI.shopTab === 'skin') {
-      const bg = item.hat === 'rainbow'
-        ? 'linear-gradient(135deg,#ff5c93,#ffd43b,#38e08e,#3ba8ff)'
-        : `radial-gradient(circle at 35% 30%, ${item.hi}, ${item.body} 65%, ${item.deep})`;
-      swatchHtml = `<span class="skin-dot" style="background:${bg}"></span>`;
+      swatchHtml = makeSkinSvg(item);
     } else {
       swatchHtml = `<span class="world-bar" style="background:linear-gradient(180deg,${item.spaceTop} 0%,${item.cloudTop} 50%,${item.kitchenBot} 100%)"></span>`;
     }
@@ -4603,18 +5185,30 @@ function renderShopScreen(game) {
       ? `<span class="shop-tag eq">✓ On</span>`
       : isOwned
         ? `<span class="shop-tag own">Use</span>`
-        : `<span class="shop-tag price"><i class="coin sm"></i>${item.price}</span>`;
+        : isPrev && canBuy
+          ? `<span class="shop-tag eq">Buy <i class="coin sm"></i>${item.price}</span>`
+          : isPrev
+            ? `<span class="shop-tag own">Preview</span>`
+            : `<span class="shop-tag price"><i class="coin sm"></i>${item.price}</span>`;
 
     card.innerHTML = `${swatchHtml}<span class="shop-nm">${item.name}</span>${actionHtml}`;
     card.onclick = () => {
       AUDIO.unlock();
+      if (!isOwned && !isPrev) {
+        // First click on any locked cosmetic shows a LIVE try-on preview on the tower!
+        game.preview[UI.shopTab] = item.id;
+        AUDIO.play('click');
+        renderShopScreen(game);
+        return;
+      }
       const res = buyOrEquipCosmetic(game.save, UI.shopTab, item.id);
       if (res.ok) {
+        game.preview[UI.shopTab] = null;
         AUDIO.play(res.action === 'purchased' ? 'buy' : 'click');
         renderShopScreen(game);
         if ($('homeCoins')) $('homeCoins').textContent = String(game.save.coins);
       } else {
-        AUDIO.play('hurt');
+        AUDIO.play('click');
       }
     };
     grid.appendChild(card);
@@ -4724,7 +5318,12 @@ function bindUi(game) {
       UI.shopTab = tab; renderShopScreen(game);
     };
   }
-  $('btnShopBack').onclick = () => { AUDIO.play('click'); UI.subScreen = null; syncScreens(game); };
+  $('btnShopBack').onclick = () => {
+    AUDIO.play('click');
+    game.preview.theme = null; game.preview.skin = null; game.preview.world = null;
+    UI.subScreen = null;
+    syncScreens(game);
+  };
 
   // Settings controls
   $('btnSetSfx').onclick = () => {

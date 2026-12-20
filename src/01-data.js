@@ -20,18 +20,23 @@ function makeRectRing(w, h, nx, ny) {
 }
 
 function makeDomeRing(w, h) {
-  const pts = [];
+  // Dessert flan / gumdrop silhouette: wide flat base, smooth curved shoulders,
+  // and a rounded ~42% crown so dead-center drops can perch while off-center hits slide!
   const hw = w * 0.5;
-  const baseY = -h * 0.42;
-  const archH = h;
-  for (let i = 0; i < 3; i++) {
-    pts.push(-hw + (w * i) / 3, baseY);
-  }
-  const arcSteps = 8;
-  for (let i = 0; i < arcSteps; i++) {
-    const a = (Math.PI * i) / arcSteps;
-    pts.push(Math.cos(a) * hw, baseY + Math.sin(a) * archH);
-  }
+  const baseY = -h * 0.44;
+  const topY = baseY + h;
+  const pts = [
+    -hw, baseY,
+    -hw * 0.34, baseY,
+     hw * 0.34, baseY,
+     hw, baseY,
+     hw * 0.90, baseY + h * 0.44,
+     hw * 0.68, baseY + h * 0.82,
+     hw * 0.42, topY,
+    -hw * 0.42, topY,
+    -hw * 0.68, baseY + h * 0.82,
+    -hw * 0.90, baseY + h * 0.44
+  ];
   return centerRing(pts);
 }
 
@@ -40,7 +45,12 @@ function makeRoundRing(d, n = 10) {
   const r = d * 0.5;
   for (let i = 0; i < n; i++) {
     const a = (Math.PI * 2 * i) / n;
-    pts.push(Math.cos(a) * r, Math.sin(a) * r);
+    const sa = Math.sin(a);
+    let x = Math.cos(a) * r * 1.04;
+    // Plump mochi-bun silhouette: rounded sides that roll if off-center, gentle ~29px pad on poles
+    if (Math.abs(sa) > 0.9) x *= 1.45;
+    const y = sa * r * 0.85;
+    pts.push(x, y);
   }
   return centerRing(pts);
 }
@@ -79,17 +89,17 @@ function rotateRing(ring, rotSteps) {
 const SHAPES = {
   cube:  { id: 'cube',  name: 'Cube',  w: 74,  h: 74, ring: makeRectRing(74, 74, 2, 2),   rotations: [0] },
   bar:   { id: 'bar',   name: 'Bar',   w: 128, h: 42, ring: makeRectRing(128, 42, 4, 2),  rotations: [0, 1] },
-  dome:  { id: 'dome',  name: 'Dome',  w: 94,  h: 54, ring: makeDomeRing(94, 54),         rotations: [0, 1, 2, 3] },
-  round: { id: 'round', name: 'Round', w: 58,  h: 58, ring: makeRoundRing(58, 10),        rotations: [0] }
+  dome:  { id: 'dome',  name: 'Dome',  w: 94,  h: 54, ring: makeDomeRing(94, 54),         rotations: [0, 2] },
+  round: { id: 'round', name: 'Round', w: 64,  h: 56, ring: makeRoundRing(62, 10),        rotations: [0] }
 };
 
 // Material properties tuned for 120 Hz shape-matched PBD
 const SPECIALS = {
   normal:   { id: 'normal',   mass: 1.0,  stiff: 0.28, areaStiff: 0.65, edgeStiff: 0.55, deformDamp: 10.5, friction: 0.78, bounce: 0.05, gravScale: 1.0,  swayBoost: 1.0 },
   heavy:    { id: 'heavy',    mass: 2.1,  stiff: 0.52, areaStiff: 0.80, edgeStiff: 0.72, deformDamp: 15.0, friction: 0.88, bounce: 0.01, gravScale: 1.18, swayBoost: 1.0 },
-  bouncy:   { id: 'bouncy',   mass: 0.88, stiff: 0.22, areaStiff: 0.65, edgeStiff: 0.45, deformDamp: 4.5,  friction: 0.62, bounce: 0.44, gravScale: 1.0,  swayBoost: 1.06 },
+  bouncy:   { id: 'bouncy',   mass: 0.88, stiff: 0.23, areaStiff: 0.65, edgeStiff: 0.48, deformDamp: 6.2,  friction: 0.65, bounce: 0.36, gravScale: 1.0,  swayBoost: 1.05 },
   sticky:   { id: 'sticky',   mass: 1.05, stiff: 0.30, areaStiff: 0.65, edgeStiff: 0.55, deformDamp: 12.0, friction: 0.96, bounce: 0.01, gravScale: 1.0,  swayBoost: 0.90 },
-  slippery: { id: 'slippery', mass: 0.95, stiff: 0.34, areaStiff: 0.68, edgeStiff: 0.60, deformDamp: 9.5,  friction: 0.11, bounce: 0.04, gravScale: 1.0,  swayBoost: 1.0 },
+  slippery: { id: 'slippery', mass: 0.95, stiff: 0.34, areaStiff: 0.68, edgeStiff: 0.60, deformDamp: 9.5,  friction: 0.15, bounce: 0.04, gravScale: 1.0,  swayBoost: 1.0 },
   balloon:  { id: 'balloon',  mass: 0.42, stiff: 0.24, areaStiff: 0.70, edgeStiff: 0.48, deformDamp: 7.5,  friction: 0.66, bounce: 0.14, gravScale: 0.46, swayBoost: 1.55 }
 };
 
@@ -206,35 +216,35 @@ const SLICE_COLORS = THEMES[0].colors.map(c => c.base);
 const CHALLENGES = [
   // Tier 1: Sweet Basics (1-6)
   { id: 1,  tier: 1, name: 'First Taste',     seed: 101, targetHeight: 10, maxBlocks: 8,  shapes: ['cube', 'bar'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 0.92, icons: ['cap'] },
-  { id: 2,  tier: 1, name: 'Steady Hands',    seed: 102, targetHeight: 14, maxBlocks: 9,  shapes: ['cube', 'bar'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.0,  icons: ['cap'] },
-  { id: 3,  tier: 1, name: 'Color Glue',      seed: 103, targetHeight: 15, maxBlocks: 12, shapes: ['cube', 'bar', 'dome'], allowRot: 0, colorCount: 2, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.0, minBonds3: 4, icons: ['bond'] },
+  { id: 2,  tier: 1, name: 'Steady Hands',    seed: 102, targetHeight: 13, maxBlocks: 10, shapes: ['cube', 'bar'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.0,  icons: ['cap'] },
+  { id: 3,  tier: 1, name: 'Color Glue',      seed: 103, targetHeight: 14, maxBlocks: 12, shapes: ['cube', 'bar', 'dome'], allowRot: 0, colorCount: 2, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.0, minBonds3: 4, icons: ['bond'] },
   { id: 4,  tier: 1, name: 'Plank Stack',     seed: 104, targetHeight: 16, maxBlocks: 0,  shapes: ['bar'], allowRot: 1, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.04, icons: ['bar'] },
-  { id: 5,  tier: 1, name: 'Moving Tray',     seed: 105, targetHeight: 14, maxBlocks: 0,  shapes: ['cube', 'bar'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 58, platformFreq: 0.72, windMax: 0, speedMult: 0.96, icons: ['move'] },
-  { id: 6,  tier: 1, name: 'Light Breeze',    seed: 106, targetHeight: 16, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 135, speedMult: 1.0, icons: ['wind'] },
+  { id: 5,  tier: 1, name: 'Moving Tray',     seed: 105, targetHeight: 14, maxBlocks: 0,  shapes: ['cube', 'bar'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 55, platformFreq: 0.70, windMax: 0, speedMult: 0.96, icons: ['move'] },
+  { id: 6,  tier: 1, name: 'Light Breeze',    seed: 106, targetHeight: 16, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 120, speedMult: 1.0, icons: ['wind'] },
 
   // Tier 2: Jelly Craft (7-12)
-  { id: 7,  tier: 2, name: 'Honey Trap',      seed: 207, targetHeight: 18, maxBlocks: 0,  shapes: ['cube', 'dome', 'bar'], allowRot: 2, colorCount: 4, specialPool: ['sticky'], specialChance: 0.45, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.05, icons: ['sticky'] },
+  { id: 7,  tier: 2, name: 'Honey Trap',      seed: 207, targetHeight: 16, maxBlocks: 0,  shapes: ['cube', 'dome', 'bar'], allowRot: 1, colorCount: 4, specialPool: ['sticky'], specialChance: 0.50, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.05, icons: ['sticky'] },
   { id: 8,  tier: 2, name: 'Heavy Anchor',    seed: 208, targetHeight: 18, maxBlocks: 0,  shapes: ['cube', 'bar'], allowRot: 1, colorCount: 4, specialPool: ['heavy'], specialChance: 0.42, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.06, icons: ['heavy'] },
-  { id: 9,  tier: 2, name: 'Bouncy Castle',   seed: 209, targetHeight: 18, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 0, colorCount: 4, specialPool: ['bouncy'], specialChance: 0.50, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.05, icons: ['bouncy'] },
-  { id: 10, tier: 2, name: 'Dome Parade',     seed: 210, targetHeight: 17, maxBlocks: 0,  shapes: ['dome', 'cube'], allowRot: 2, colorCount: 3, specialPool: ['sticky'], specialChance: 0.18, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.06, icons: ['dome'] },
-  { id: 11, tier: 2, name: 'Tall & Narrow',   seed: 211, targetHeight: 22, maxBlocks: 10, shapes: ['bar', 'cube'], allowRot: 2, colorCount: 3, specialPool: ['sticky'], specialChance: 0.22, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.05, icons: ['cap', 'bar'] },
+  { id: 9,  tier: 2, name: 'Bouncy Castle',   seed: 209, targetHeight: 18, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 0, colorCount: 4, specialPool: ['bouncy'], specialChance: 0.48, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.05, icons: ['bouncy'] },
+  { id: 10, tier: 2, name: 'Dome Parade',     seed: 210, targetHeight: 15, maxBlocks: 0,  shapes: ['dome', 'cube'], allowRot: 1, colorCount: 3, specialPool: ['sticky'], specialChance: 0.25, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.04, icons: ['dome'] },
+  { id: 11, tier: 2, name: 'Tall & Narrow',   seed: 211, targetHeight: 18, maxBlocks: 12, shapes: ['bar', 'cube'], allowRot: 2, colorCount: 3, specialPool: ['sticky'], specialChance: 0.24, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.05, icons: ['cap', 'bar'] },
   { id: 12, tier: 2, name: 'Perfect Rhythm',  seed: 212, targetHeight: 16, maxBlocks: 12, shapes: ['cube', 'bar'], allowRot: 0, colorCount: 3, specialPool: [], specialChance: 0, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.12, minPerf3: 3, icons: ['perf'] },
 
   // Tier 3: Wobble Mastery (13-18)
-  { id: 13, tier: 3, name: 'Ice Rink',        seed: 313, targetHeight: 18, maxBlocks: 0,  shapes: ['cube', 'bar'], allowRot: 1, colorCount: 4, specialPool: ['slippery'], specialChance: 0.52, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.08, icons: ['ice'] },
-  { id: 14, tier: 3, name: 'Cloud Nine',      seed: 314, targetHeight: 22, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['balloon'], specialChance: 0.45, platformAmp: 0, platformFreq: 0, windMax: 95, speedMult: 1.08, icons: ['balloon'] },
-  { id: 15, tier: 3, name: 'Fast Swing',      seed: 315, targetHeight: 20, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['heavy', 'sticky'], specialChance: 0.20, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.42, icons: ['fast'] },
-  { id: 16, tier: 3, name: 'Conveyor Cake',   seed: 316, targetHeight: 20, maxBlocks: 0,  shapes: ['bar', 'cube'], allowRot: 1, colorCount: 4, specialPool: ['sticky', 'heavy'], specialChance: 0.24, platformAmp: 82, platformFreq: 0.92, windMax: 0, speedMult: 1.08, icons: ['move', 'bar'] },
-  { id: 17, tier: 3, name: 'Sprinkle Storm',  seed: 317, targetHeight: 20, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['heavy', 'balloon'], specialChance: 0.28, platformAmp: 0, platformFreq: 0, windMax: 245, speedMult: 1.10, icons: ['wind'] },
-  { id: 18, tier: 3, name: 'Marble Run',      seed: 318, targetHeight: 16, maxBlocks: 0,  shapes: ['round', 'bar', 'cube'], allowRot: 0, colorCount: 3, specialPool: ['sticky', 'bouncy'], specialChance: 0.42, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.08, icons: ['round', 'sticky'] },
+  { id: 13, tier: 3, name: 'Ice Rink',        seed: 313, targetHeight: 18, maxBlocks: 0,  shapes: ['cube', 'bar'], allowRot: 1, colorCount: 4, specialPool: ['slippery'], specialChance: 0.50, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.08, icons: ['ice'] },
+  { id: 14, tier: 3, name: 'Cloud Nine',      seed: 314, targetHeight: 19, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['balloon'], specialChance: 0.42, platformAmp: 0, platformFreq: 0, windMax: 85, speedMult: 1.06, icons: ['balloon'] },
+  { id: 15, tier: 3, name: 'Fast Swing',      seed: 315, targetHeight: 20, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['heavy', 'sticky'], specialChance: 0.22, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.40, icons: ['fast'] },
+  { id: 16, tier: 3, name: 'Conveyor Cake',   seed: 316, targetHeight: 18, maxBlocks: 0,  shapes: ['bar', 'cube'], allowRot: 1, colorCount: 4, specialPool: ['sticky', 'heavy'], specialChance: 0.28, platformAmp: 70, platformFreq: 0.80, windMax: 0, speedMult: 1.06, icons: ['move', 'bar'] },
+  { id: 17, tier: 3, name: 'Sprinkle Storm',  seed: 317, targetHeight: 19, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['heavy', 'sticky'], specialChance: 0.30, platformAmp: 0, platformFreq: 0, windMax: 190, speedMult: 1.08, icons: ['wind'] },
+  { id: 18, tier: 3, name: 'Marble Run',      seed: 318, targetHeight: 14, maxBlocks: 0,  shapes: ['round', 'bar', 'cube'], allowRot: 0, colorCount: 3, specialPool: ['sticky', 'bouncy'], specialChance: 0.45, platformAmp: 0, platformFreq: 0, windMax: 0, speedMult: 1.06, icons: ['round', 'sticky'] },
 
   // Tier 4: Master Confectioner (19-24)
-  { id: 19, tier: 4, name: 'Glacier Gale',    seed: 419, targetHeight: 20, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['slippery', 'heavy'], specialChance: 0.50, platformAmp: 0, platformFreq: 0, windMax: 225, speedMult: 1.12, icons: ['ice', 'wind'] },
-  { id: 20, tier: 4, name: 'Tight Budget',    seed: 420, targetHeight: 26, maxBlocks: 14, shapes: ['bar', 'cube', 'dome'], allowRot: 2, colorCount: 4, specialPool: ['heavy', 'sticky'], specialChance: 0.30, platformAmp: 0, platformFreq: 0, windMax: 90, speedMult: 1.15, icons: ['cap'] },
-  { id: 21, tier: 4, name: 'Floating Circus', seed: 421, targetHeight: 24, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome', 'round'], allowRot: 1, colorCount: 4, specialPool: ['balloon', 'bouncy'], specialChance: 0.55, platformAmp: 66, platformFreq: 0.85, windMax: 110, speedMult: 1.12, icons: ['balloon', 'move'] },
-  { id: 22, tier: 4, name: 'Vertical Limit',  seed: 422, targetHeight: 24, maxBlocks: 0,  shapes: ['bar'], allowRot: 2, colorCount: 4, specialPool: ['sticky', 'slippery'], specialChance: 0.32, platformAmp: 74, platformFreq: 0.88, windMax: 180, speedMult: 1.15, icons: ['bar', 'move', 'wind'] },
-  { id: 23, tier: 4, name: 'Sweet Chaos',     seed: 423, targetHeight: 28, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome', 'round'], allowRot: 2, colorCount: 4, specialPool: ['heavy', 'bouncy', 'sticky', 'slippery', 'balloon'], specialChance: 0.52, platformAmp: 0, platformFreq: 0, windMax: 185, speedMult: 1.28, icons: ['fast', 'wind'] },
-  { id: 24, tier: 4, name: 'Grand Anthology', seed: 424, targetHeight: 35, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome', 'round'], allowRot: 2, colorCount: 4, specialPool: ['heavy', 'bouncy', 'sticky', 'slippery', 'balloon'], specialChance: 0.45, platformAmp: 72, platformFreq: 0.82, windMax: 215, speedMult: 1.22, icons: ['move', 'wind', 'fast'] }
+  { id: 19, tier: 4, name: 'Glacier Gale',    seed: 419, targetHeight: 18, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['slippery', 'heavy'], specialChance: 0.45, platformAmp: 0, platformFreq: 0, windMax: 175, speedMult: 1.10, icons: ['ice', 'wind'] },
+  { id: 20, tier: 4, name: 'Tight Budget',    seed: 420, targetHeight: 20, maxBlocks: 14, shapes: ['bar', 'cube', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['heavy', 'sticky'], specialChance: 0.32, platformAmp: 0, platformFreq: 0, windMax: 85, speedMult: 1.12, icons: ['cap'] },
+  { id: 21, tier: 4, name: 'Floating Circus', seed: 421, targetHeight: 20, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome'], allowRot: 1, colorCount: 4, specialPool: ['balloon', 'bouncy', 'sticky'], specialChance: 0.48, platformAmp: 58, platformFreq: 0.76, windMax: 95, speedMult: 1.08, icons: ['balloon', 'move'] },
+  { id: 22, tier: 4, name: 'Vertical Limit',  seed: 422, targetHeight: 20, maxBlocks: 0,  shapes: ['bar'], allowRot: 1, colorCount: 4, specialPool: ['sticky', 'slippery'], specialChance: 0.36, platformAmp: 62, platformFreq: 0.78, windMax: 145, speedMult: 1.12, icons: ['bar', 'move', 'wind'] },
+  { id: 23, tier: 4, name: 'Sweet Chaos',     seed: 423, targetHeight: 22, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome', 'round'], allowRot: 1, colorCount: 4, specialPool: ['heavy', 'bouncy', 'sticky', 'slippery', 'balloon'], specialChance: 0.45, platformAmp: 0, platformFreq: 0, windMax: 155, speedMult: 1.22, icons: ['fast', 'wind'] },
+  { id: 24, tier: 4, name: 'Grand Anthology', seed: 424, targetHeight: 24, maxBlocks: 0,  shapes: ['cube', 'bar', 'dome', 'round'], allowRot: 1, colorCount: 4, specialPool: ['heavy', 'bouncy', 'sticky', 'slippery', 'balloon'], specialChance: 0.42, platformAmp: 60, platformFreq: 0.74, windMax: 165, speedMult: 1.18, icons: ['move', 'wind', 'fast'] }
 ];
 
 function getChallengeById(id) {

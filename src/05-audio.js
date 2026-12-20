@@ -1,13 +1,20 @@
 // ============================================================
-// Procedural Web Audio SFX + Light Music Loop (Zero Audio Files)
-// Starts strictly after first user gesture; mutes cleanly during ads/blur.
+// Rich Layered Procedural Web Audio SFX + Altitude-Aware Music Loop
+// Zero audio files; unlocks strictly after first click/tap/key.
 // ============================================================
 const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
-const MUSIC_NOTES = [
-  523.25, 659.25, 783.99, 659.25,
-  587.33, 739.99, 880.00, 739.99,
-  440.00, 523.25, 659.25, 523.25,
-  392.00, 493.88, 587.33, 493.88
+// Cheerful pastel dessert-cafe melody + bass progression (16 steps, ~114 BPM)
+const MELODY = [
+  523.25, 659.25, 783.99, 1046.5,
+  880.00, 783.99, 659.25, 587.33,
+  659.25, 783.99, 880.00, 783.99,
+  659.25, 587.33, 523.25, 392.00
+];
+const BASS = [
+  130.81, 0, 196.00, 0,
+  174.61, 0, 220.00, 0,
+  146.83, 0, 220.00, 0,
+  196.00, 0, 146.83, 0
 ];
 
 const AUDIO = {
@@ -17,7 +24,7 @@ const AUDIO = {
   noiseBuf: null,
   sfxOn: true,
   musicOn: true,
-  level: 0.55,
+  level: 0.56,
   voices: 0,
   last: {},
   musicTimer: null,
@@ -30,7 +37,7 @@ const AUDIO = {
         if (!AC) return;
         this.ctx = new AC();
         const comp = this.ctx.createDynamicsCompressor();
-        comp.threshold.value = -16;
+        comp.threshold.value = -15;
         comp.ratio.value = 4;
         this.master = this.ctx.createGain();
         this.master.gain.value = this.level;
@@ -71,15 +78,27 @@ const AUDIO = {
       if (!this.musicOn || !this.ctx || this.ctx.state !== 'running') return;
       if (typeof PORTAL !== 'undefined' && (PORTAL.ad || PORTAL.mute)) return;
       if (document.hidden) return;
-      const freq = MUSIC_NOTES[this.musicStep % MUSIC_NOTES.length];
-      const isBass = this.musicStep % 4 === 0;
+      const step = this.musicStep % MELODY.length;
       this.musicStep++;
       const t = this.ctx.currentTime + 0.02;
-      this._osc('sine', freq, freq, 0.24, 0.28, t, 0.01, this.musicGain);
-      if (isBass) {
-        this._osc('triangle', freq * 0.5, freq * 0.5, 0.42, 0.22, t, 0.015, this.musicGain);
+      const mFreq = MELODY[step];
+      const bFreq = BASS[step];
+
+      // Warm marimba melody note
+      this._osc('triangle', mFreq, mFreq, 0.22, 0.24, t, 0.008, this.musicGain);
+      this._osc('sine', mFreq * 2, mFreq * 2, 0.10, 0.07, t, 0.005, this.musicGain);
+
+      // Bouncy bassline on alternating beats
+      if (bFreq > 0) {
+        this._osc('sine', bFreq, bFreq * 0.99, 0.34, 0.30, t, 0.012, this.musicGain);
       }
-    }, 265);
+
+      // Soft airy bell sparkle when climbing high in Clouds / Space!
+      const alt = (typeof GAME !== 'undefined' && GAME.heightM) ? GAME.heightM : 0;
+      if (alt >= 22 && step % 2 === 1) {
+        this._osc('sine', mFreq * 2, mFreq * 2, 0.26, 0.06, t + 0.04, 0.015, this.musicGain);
+      }
+    }, 255);
   },
 
   _env(g, t0, a, peak, dur) {
@@ -129,74 +148,90 @@ const AUDIO = {
     if (!this.sfxOn || !this.ctx || this.ctx.state !== 'running') return;
     if (typeof PORTAL !== 'undefined' && (PORTAL.ad || PORTAL.mute)) return;
     const now = this.ctx.currentTime;
-    const gap = { squelch: 0.05, boing: 0.06, bond: 0.05, wind: 0.9, click: 0.03 }[name] || 0.03;
+    const gap = { squelch: 0.045, boing: 0.06, bond: 0.05, wind: 0.9, wobble: 0.45, click: 0.03 }[name] || 0.03;
     if (this.last[name] && now - this.last[name] < gap) return;
-    if (this.voices > 24 && !['splat', 'win', 'perfect', 'gellock', 'hurt'].includes(name)) return;
+    if (this.voices > 26 && !['splat', 'win', 'perfect', 'gellock', 'hurt', 'milestone'].includes(name)) return;
     this.last[name] = now;
     const t = now + 0.005;
 
     switch (name) {
       case 'drop':
-        this._osc('sine', 420, 230, 0.09, 0.12, t);
+        this._osc('sine', 460, 220, 0.08, 0.11, t);
         break;
       case 'squelch':
-        // Juicy jelly squash + subtle wobble bounce
-        this._osc('sine', 290 * param, 92, 0.14, 0.22, t);
-        this._osc('triangle', 140 * param, 260 * param, 0.11, 0.10, t + 0.05);
-        this._noise(0.09, 0.11, t, 'bandpass', 1200, 380, 2.2);
+        // Lush multi-layered jelly squelch + secondary rubbery wobble pop
+        this._osc('sine', 310 * param, 88, 0.14, 0.24, t);
+        this._osc('triangle', 120 * param, 275 * param, 0.11, 0.12, t + 0.045);
+        this._osc('sine', 240 * param, 170 * param, 0.09, 0.07, t + 0.12);
+        this._noise(0.085, 0.12, t, 'bandpass', 1350, 360, 2.4);
         break;
       case 'thud':
-        this._osc('sine', 145, 48, 0.22, 0.30, t);
-        this._noise(0.12, 0.16, t, 'lowpass', 650, 120, 1.2);
+        this._osc('sine', 135, 42, 0.26, 0.32, t);
+        this._osc('triangle', 95, 52, 0.18, 0.14, t + 0.03);
+        this._noise(0.14, 0.18, t, 'lowpass', 620, 110, 1.3);
         break;
       case 'boing':
-        this._osc('sine', 190, 520, 0.14, 0.22, t);
-        this._osc('sine', 520, 290, 0.16, 0.14, t + 0.11);
-        this._osc('sine', 290, 410, 0.12, 0.08, t + 0.24);
+        this._osc('sine', 180, 560, 0.13, 0.22, t);
+        this._osc('sine', 560, 270, 0.15, 0.15, t + 0.10);
+        this._osc('sine', 270, 440, 0.14, 0.10, t + 0.22);
+        this._osc('sine', 440, 330, 0.10, 0.05, t + 0.34);
+        break;
+      case 'wobble':
+        // Subtle comical rubbery creak when tower leans precariously!
+        this._osc('sine', 175, 235, 0.14, 0.09, t);
+        this._osc('sine', 235, 165, 0.16, 0.07, t + 0.12);
         break;
       case 'perfect': {
-        // Rising musical ding with streak!
+        // Rising luminous harmonic bell ding with combo streak
         const idx = clamp((param | 0) - 1, 0, PENTATONIC.length - 1);
         const f = PENTATONIC[idx];
-        this._osc('triangle', f, f * 1.005, 0.24, 0.20, t);
-        this._osc('sine', f * 2, f * 2, 0.18, 0.09, t + 0.015);
+        this._osc('triangle', f, f * 1.004, 0.26, 0.22, t);
+        this._osc('sine', f * 1.5, f * 1.5, 0.20, 0.10, t + 0.02);
+        this._osc('sine', f * 2, f * 2, 0.18, 0.09, t + 0.035);
         break;
       }
       case 'gellock':
-        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) =>
-          this._osc('triangle', f, f, 0.26, 0.16, t + i * 0.045)
+        [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) =>
+          this._osc('triangle', f, f, 0.28, 0.15, t + i * 0.04)
+        );
+        break;
+      case 'milestone':
+        [659.25, 783.99, 1046.5, 1318.5].forEach((f, i) =>
+          this._osc('triangle', f, f, 0.24, 0.14, t + i * 0.065)
         );
         break;
       case 'bond':
-        this._osc('sine', 420, 740, 0.10, 0.12, t);
+        this._osc('sine', 420, 760, 0.11, 0.13, t);
+        this._osc('sine', 640, 920, 0.08, 0.07, t + 0.04);
         break;
       case 'wind':
-        this._noise(0.65, 0.09, t, 'bandpass', 340, 1100, 2.5, 0.18);
+        this._noise(0.70, 0.09, t, 'bandpass', 320, 1150, 2.5, 0.18);
         break;
       case 'hurt':
-        this._osc('sine', 240, 95, 0.22, 0.22, t);
-        this._osc('triangle', 180, 80, 0.24, 0.14, t + 0.06);
+        this._osc('sine', 250, 90, 0.24, 0.24, t);
+        this._osc('triangle', 180, 75, 0.26, 0.15, t + 0.06);
         break;
       case 'splat':
-        // Big comedic jelly splat + wobbly boings!
-        this._noise(0.42, 0.28, t, 'lowpass', 1400, 160, 1.2);
-        this._osc('sawtooth', 260, 62, 0.34, 0.16, t);
-        this._osc('sine', 165, 380, 0.16, 0.16, t + 0.14);
-        this._osc('sine', 380, 130, 0.24, 0.14, t + 0.26);
-        this._noise(0.18, 0.16, t + 0.12, 'bandpass', 950, 240, 2.0);
+        // Big comedic multi-boing jelly cascade splat!
+        this._noise(0.46, 0.30, t, 'lowpass', 1500, 140, 1.3);
+        this._osc('sawtooth', 290, 58, 0.38, 0.16, t);
+        this._osc('sine', 160, 410, 0.15, 0.17, t + 0.12);
+        this._osc('sine', 410, 125, 0.22, 0.14, t + 0.24);
+        this._osc('sine', 220, 350, 0.14, 0.10, t + 0.38);
+        this._noise(0.20, 0.18, t + 0.12, 'bandpass', 980, 220, 2.0);
         break;
       case 'win':
-        [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5].forEach((f, i) =>
-          this._osc('triangle', f, f, 0.22, 0.15, t + i * 0.08)
+        [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) =>
+          this._osc('triangle', f, f, 0.24, 0.15, t + i * 0.075)
         );
         break;
       case 'coin':
       case 'buy':
-        this._osc('sine', 1174.66, 1174.66, 0.08, 0.12, t);
-        this._osc('sine', 1567.98, 1567.98, 0.15, 0.12, t + 0.06);
+        this._osc('sine', 1174.66, 1174.66, 0.08, 0.13, t);
+        this._osc('sine', 1567.98, 1567.98, 0.16, 0.13, t + 0.06);
         break;
       case 'click':
-        this._osc('sine', 960, 720, 0.035, 0.07, t);
+        this._osc('sine', 980, 740, 0.035, 0.07, t);
         break;
     }
   }

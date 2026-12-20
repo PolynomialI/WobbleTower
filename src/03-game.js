@@ -1,6 +1,6 @@
 // ============================================================
 // Core Game State: Endless, Daily Tower, 24 Challenges, Wind,
-// Perfect Streaks, Gel Lock, Sprinkles, Rewards & Home Demo
+// Perfect Streaks, Gel Lock, Impact Juice, Sprinkles & Shop Preview
 // ============================================================
 const PERFECT_TOL_RATIO = 0.145;
 
@@ -14,6 +14,8 @@ function createGameState(save) {
     seed: 1337,
     rng: createRng(1337),
     world: createPhysicsWorld(),
+    // Live shop preview overrides (shown only while browsing Shop)
+    preview: { theme: null, skin: null, world: null },
     // Dropper
     dropper: {
       x: 0,
@@ -23,24 +25,31 @@ function createGameState(save) {
       amp: 125,
       speed: 1.40,
       tilt: 0,
+      recoilY: 0,        // playful upward recoil hop on drop!
+      recoilVy: 0,
+      lookY: 0,          // eyes look down at falling block
+      happyTimer: 0,     // happy ^ ^ eyes on Perfect / Gel Lock
       blinkTimer: 2.0,
       blinking: 0,
       holding: null,
       next: null,
       cooldown: 0,
       waitingBlockId: -1,
-      worry: 0 // 0..1 when tower leans hard ("holding its breath"!)
+      worry: 0           // 0..1 when tower leans hard ("holding breath" + sweat drop!)
     },
     // Run metrics
     hearts: 3,
     maxHearts: 3,
+    heartFlash: 0,
     heightM: 0,
     peakHeightM: 0,
     peakHeightPx: 0,
     peakSettledCount: 0,
+    passedBestLive: false,
+    nextMilestoneM: 15,
     blocksDropped: 0,
     blocksStacked: 0,
-    maxBlocks: 0,        // >0 in block-limited challenges
+    maxBlocks: 0,
     perfectStreak: 0,
     bestStreak: 0,
     totalPerfects: 0,
@@ -55,6 +64,8 @@ function createGameState(save) {
     adDoubled: false,
     collapseTimer: 0,
     failReason: '',
+    hitstop: 0,
+    gelLockWave: 0,      // 0..1 shimmer wave traveling down the top blocks
     // Wind scheduler
     windMax: 0,
     windTimer: 2.0,
@@ -70,13 +81,25 @@ function createGameState(save) {
     // Effects (pooled / capped)
     particles: [],
     rings: [],
-    popups: [],      // compact icon/number bursts (+5, x3, ★) — never text tutorials
-    sprinkles: [],   // drifting wind sprinkles (visual-only wind indicator)
+    popups: [],
+    sprinkles: [],
     firstDropHint: true,
     hintPulse: 0,
     homeTimer: 0,
+    toastTimer: 0,
+    toastText: '',
     onStateChange: null
   };
+}
+
+function getActiveTheme(game) {
+  return getThemeById((game.state === 'home' && game.preview.theme) || game.save.theme);
+}
+function getActiveSkin(game) {
+  return getSkinById((game.state === 'home' && game.preview.skin) || game.save.skin);
+}
+function getActiveWorld(game) {
+  return getWorldById((game.state === 'home' && game.preview.world) || game.save.world);
 }
 
 function getHeldBlockHalfH(spec) {
@@ -90,24 +113,19 @@ function getHeldBlockHalfH(spec) {
   return (maxY - minY) * 0.5;
 }
 
-// Deterministic block generator matching height curve (Endless/Daily) or Challenge recipe
 function generateNextBlockSpec(game, blockNum) {
   const rng = game.rng;
   const ch = game.mode === 'challenge' ? game.challenge : null;
 
   if (ch) {
     let shape = rng.pick(ch.shapes);
-    // Guarantee clean opening foundation on block 1 when wide shapes exist
     if (blockNum === 1 && ch.shapes.includes('bar')) shape = 'bar';
     else if (blockNum === 1 && ch.shapes.includes('cube')) shape = 'cube';
 
     let rotSteps = 0;
     if (blockNum > 1 && ch.allowRot > 0) {
       if (shape === 'bar' && rng.next() < (ch.allowRot >= 2 ? 0.42 : 0.25)) rotSteps = 1;
-      if (shape === 'dome') {
-        if (ch.allowRot >= 2 && rng.next() < 0.45) rotSteps = rng.pick([1, 2, 3]);
-        else if (ch.allowRot === 1 && rng.next() < 0.25) rotSteps = rng.pick([1, 3]);
-      }
+      if (shape === 'dome' && rng.next() < (ch.allowRot >= 2 ? 0.32 : 0.18)) rotSteps = 2;
     }
 
     let special = 'normal';
@@ -119,7 +137,7 @@ function generateNextBlockSpec(game, blockNum) {
     return { shape, special, colorIdx, rotSteps };
   }
 
-  // Endless & Daily Tower progression curve by approximate height / block number
+  // Endless & Daily Tower height-scaled progression curve
   const hM = Math.max(game.peakHeightM, (blockNum - 1) * 1.65);
   let shape = 'cube';
   let rotSteps = 0;
@@ -144,7 +162,7 @@ function generateNextBlockSpec(game, blockNum) {
     else if (r < 0.84) shape = 'dome';
     else shape = 'round';
     if (shape === 'bar' && rng.next() < 0.30) rotSteps = 1;
-    if (shape === 'dome' && rng.next() < 0.32) rotSteps = rng.pick([1, 3]);
+    if (shape === 'dome' && rng.next() < 0.22) rotSteps = 2;
     if (rng.next() < 0.24) special = rng.pick(['sticky', 'heavy', 'bouncy', 'slippery']);
   } else if (hM < 58) {
     const r = rng.next();
@@ -153,7 +171,7 @@ function generateNextBlockSpec(game, blockNum) {
     else if (r < 0.80) shape = 'dome';
     else shape = 'round';
     if (shape === 'bar' && rng.next() < 0.36) rotSteps = 1;
-    if (shape === 'dome' && rng.next() < 0.45) rotSteps = rng.pick([1, 2, 3]);
+    if (shape === 'dome' && rng.next() < 0.28) rotSteps = 2;
     if (rng.next() < 0.32) special = rng.pick(['sticky', 'heavy', 'bouncy', 'slippery', 'balloon']);
   } else {
     const r = rng.next();
@@ -162,7 +180,7 @@ function generateNextBlockSpec(game, blockNum) {
     else if (r < 0.76) shape = 'dome';
     else shape = 'round';
     if (shape === 'bar' && rng.next() < 0.40) rotSteps = 1;
-    if (shape === 'dome' && rng.next() < 0.50) rotSteps = rng.pick([1, 2, 3]);
+    if (shape === 'dome' && rng.next() < 0.34) rotSteps = 2;
     if (rng.next() < 0.40) special = rng.pick(['sticky', 'heavy', 'bouncy', 'slippery', 'balloon']);
   }
 
@@ -183,7 +201,7 @@ function setGameState(game, nextState) {
 
 function initSprinkles(game) {
   game.sprinkles.length = 0;
-  for (let i = 0; i < 28; i++) {
+  for (let i = 0; i < 30; i++) {
     game.sprinkles.push({
       x: game.rng.range(-480, 480),
       y: game.rng.range(-100, 620),
@@ -197,6 +215,10 @@ function initSprinkles(game) {
 }
 
 function startRun(game, opts = {}) {
+  game.preview.theme = null;
+  game.preview.skin = null;
+  game.preview.world = null;
+
   const mode = opts.mode || 'endless';
   game.mode = mode;
   game.dailyKey = todayUtcKey();
@@ -222,19 +244,26 @@ function startRun(game, opts = {}) {
     game.world.platformFreq = game.challenge.platformFreq;
     game.windMax = game.challenge.windMax;
     game.maxBlocks = game.challenge.maxBlocks || 0;
+    game.toastText = `Level ${game.challenge.id} · ${game.challenge.name} · 🏁 ${game.challenge.targetHeight}m`;
+    game.toastTimer = 2.0;
   } else {
     game.world.platformAmp = 0;
     game.world.platformFreq = 0;
     game.windMax = 0;
     game.maxBlocks = 0;
+    game.toastText = mode === 'daily' ? `📅 Daily · ${game.dailyKey}` : '';
+    game.toastTimer = mode === 'daily' ? 1.8 : 0;
   }
 
   game.hearts = 3;
   game.maxHearts = 3;
+  game.heartFlash = 0;
   game.heightM = 0;
   game.peakHeightM = 0;
   game.peakHeightPx = 0;
   game.peakSettledCount = 0;
+  game.passedBestLive = false;
+  game.nextMilestoneM = 15;
   game.blocksDropped = 0;
   game.blocksStacked = 0;
   game.perfectStreak = 0;
@@ -251,6 +280,8 @@ function startRun(game, opts = {}) {
   game.adDoubled = false;
   game.collapseTimer = 0;
   game.failReason = '';
+  game.hitstop = 0;
+  game.gelLockWave = 0;
   game.windTimer = game.windMax > 0 ? 1.8 : 4.0;
   game.windDir = game.rng.next() < 0.5 ? 1 : -1;
   game.lastSafeSnap = null;
@@ -270,6 +301,10 @@ function startRun(game, opts = {}) {
   dr.amp = 125;
   dr.speed = 1.40 * (game.challenge ? game.challenge.speedMult : 1.0);
   dr.tilt = 0;
+  dr.recoilY = 0;
+  dr.recoilVy = 0;
+  dr.lookY = 0;
+  dr.happyTimer = 0;
   dr.cooldown = 0;
   dr.waitingBlockId = -1;
   dr.worry = 0;
@@ -287,12 +322,10 @@ function startRun(game, opts = {}) {
   setGameState(game, 'run');
 }
 
-// Keep slice compatibility alias
 function startSliceRun(game, seed = 1337) {
   startRun(game, { mode: 'endless', seed });
 }
 
-// Build a lively, gently swaying jelly demo tower for the Home & Shop background!
 function setupHomeShowcase(game) {
   game.mode = 'endless';
   game.challenge = null;
@@ -301,6 +334,7 @@ function setupHomeShowcase(game) {
   game.particles.length = 0;
   game.rings.length = 0;
   game.popups.length = 0;
+  game.toastTimer = 0;
   initSprinkles(game);
 
   const demoSpecs = [
@@ -317,19 +351,23 @@ function setupHomeShowcase(game) {
     b.settled = true;
     b.supported = true;
   }
-  // Settle cleanly for 1 second of physics
   for (let i = 0; i < 120; i++) stepPhysics(game.world, PHYS_DT);
-  game.world.trunk.omega = 0.28; // gentle cheerful sway
+  game.world.trunk.omega = 0.28;
 
   const dr = game.dropper;
   dr.phase = 0.4;
   dr.y = 435;
   dr.amp = 105;
   dr.speed = 1.15;
+  dr.recoilY = 0;
+  dr.recoilVy = 0;
+  dr.lookY = 0;
+  dr.happyTimer = 0;
+  dr.worry = 0;
   dr.holding = { shape: 'cube', special: 'normal', colorIdx: 0, rotSteps: 0 };
   dr.next = { shape: 'dome', special: 'normal', colorIdx: 2, rotSteps: 0 };
 
-  game.cam.x = 75; // shift tower gently to the left on wide screens beside the menu
+  game.cam.x = 75;
   game.cam.y = 210;
   game.cam.zoom = 0.92;
   game.cam.targetX = 75;
@@ -345,7 +383,6 @@ function triggerDrop(game) {
   if (!dr.holding || dr.cooldown > 0) return false;
   if (game.maxBlocks > 0 && game.blocksDropped >= game.maxBlocks) return false;
 
-  // Save pre-drop snapshot for possible rewarded Continue (+1 Heart)
   game.lastSafeSnap = {
     world: snapshotWorld(game.world),
     holding: { ...dr.holding },
@@ -376,6 +413,9 @@ function triggerDrop(game) {
   dr.holding = null;
   dr.waitingBlockId = blk.id;
   dr.cooldown = 0.22;
+  // Cheerful upward recoil pop when releasing a jelly block!
+  dr.recoilVy = 155;
+  dr.lookY = 1.0;
 
   if (game.world.gelLockDrops > 0) {
     game.world.gelLockDrops--;
@@ -416,35 +456,56 @@ function getCurrentBestTargetM(game) {
   return 0;
 }
 
-function spawnParticles(game, x, y, color, count, speed = 170) {
+function spawnParticles(game, x, y, color, count, speed = 170, spreadFlat = false) {
   for (let i = 0; i < count; i++) {
-    if (game.particles.length > 180) break;
-    const a = game.rng.range(0, Math.PI * 2);
-    const sp = game.rng.range(speed * 0.35, speed);
+    if (game.particles.length > 220) break;
+    const a = spreadFlat
+      ? (i % 2 === 0 ? game.rng.range(0.05, 0.75) : game.rng.range(Math.PI - 0.75, Math.PI - 0.05))
+      : game.rng.range(0, Math.PI * 2);
+    const sp = game.rng.range(speed * 0.4, speed);
     game.particles.push({
       x, y,
       vx: Math.cos(a) * sp,
-      vy: Math.sin(a) * sp + 75,
+      vy: Math.sin(a) * sp + (spreadFlat ? 45 : 80),
       r: game.rng.range(3, 7.5),
       color,
-      life: game.rng.range(0.32, 0.72),
-      maxLife: 0.72
+      life: game.rng.range(0.32, 0.76),
+      maxLife: 0.76,
+      star: false
+    });
+  }
+}
+
+function spawnStars(game, x, y, count = 14) {
+  const cols = ['#ffe866', '#ff6ba8', '#6ef7ff', '#ffffff', '#98ff7a'];
+  for (let i = 0; i < count; i++) {
+    if (game.particles.length > 220) break;
+    const a = game.rng.range(0, Math.PI * 2);
+    const sp = game.rng.range(90, 260);
+    game.particles.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp + 110,
+      r: game.rng.range(4.5, 8.5),
+      color: cols[i % cols.length],
+      life: game.rng.range(0.45, 0.92),
+      maxLife: 0.92,
+      star: true
     });
   }
 }
 
 function spawnRing(game, x, y, color, maxR = 76) {
-  if (game.rings.length > 24) game.rings.shift();
-  game.rings.push({ x, y, r: 10, maxR, color, life: 0.45, maxLife: 0.45 });
+  if (game.rings.length > 28) game.rings.shift();
+  game.rings.push({ x, y, r: 10, maxR, color, life: 0.48, maxLife: 0.48 });
 }
 
 function spawnPopup(game, x, y, text, color = '#ffe866', scale = 1.0) {
-  if (game.popups.length > 16) game.popups.shift();
-  game.popups.push({ x, y, vy: 58, text, color, scale, life: 0.85, maxLife: 0.85 });
+  if (game.popups.length > 18) game.popups.shift();
+  game.popups.push({ x, y, vy: 62, text, color, scale, life: 0.92, maxLife: 0.92 });
 }
 
 function finalizeRun(game) {
-  // Base coins from height + already accrued perfects/bonds
   const heightCoins = Math.floor(game.peakHeightM * 2);
   let totalCoins = heightCoins + game.coinsEarned;
   game.save.runsPlayed = (game.save.runsPlayed || 0) + 1;
@@ -502,7 +563,6 @@ function doubleResultCoins(game) {
 function stepHomeTick(game, dt = PHYS_DT) {
   game.homeTimer += dt;
   const world = game.world;
-  // Gentle living jelly sway on home screen
   world.windTarget = Math.sin(game.homeTimer * 0.7) * 32;
   stepPhysics(world, dt);
 
@@ -516,7 +576,6 @@ function stepHomeTick(game, dt = PHYS_DT) {
   if (dr.blinkTimer <= 0) { dr.blinking = 0.14; dr.blinkTimer = 2.6; }
   if (dr.blinking > 0) dr.blinking = Math.max(0, dr.blinking - dt);
 
-  // Subtle ambient sprinkle drift
   for (let i = 0; i < game.sprinkles.length; i++) {
     const sp = game.sprinkles[i];
     sp.x += 18 * sp.speedScale * dt;
@@ -534,11 +593,22 @@ function stepGameTick(game, dt = PHYS_DT) {
   }
   if (game.state !== 'run' && game.state !== 'collapse' && game.state !== 'win_anim') return;
 
+  if (game.toastTimer > 0) game.toastTimer = Math.max(0, game.toastTimer - dt);
+  if (game.heartFlash > 0) game.heartFlash = Math.max(0, game.heartFlash - dt * 2.5);
+  if (game.gelLockWave > 0) game.gelLockWave = Math.max(0, game.gelLockWave - dt * 1.4);
+
+  // Micro-hitstop freezes physics briefly on juicy Perfects / Gel Lock / Heavy slams
+  if (game.hitstop > 0) {
+    game.hitstop = Math.max(0, game.hitstop - dt);
+    if (game.cam.shake > 0) game.cam.shake = Math.max(0, game.cam.shake - dt * 18);
+    return;
+  }
+
   const world = game.world;
   const dr = game.dropper;
-  const theme = getThemeById(game.save.theme);
+  const theme = getActiveTheme(game);
 
-  // Update deterministic wind gusts
+  // Deterministic wind gusts
   const effWindMax = game.mode === 'challenge'
     ? game.windMax
     : (game.peakHeightM < 22 ? 0 : clamp((game.peakHeightM - 20) * 4.2, 60, 230));
@@ -547,11 +617,9 @@ function stepGameTick(game, dt = PHYS_DT) {
     game.windTimer -= dt;
     if (game.windTimer <= 0) {
       if (Math.abs(world.windTarget) > 5) {
-        // Return to calm between gusts
         world.windTarget = 0;
         game.windTimer = game.rng.range(2.2, 3.8);
       } else {
-        // Start a new gust in alternating/seeded direction
         game.windDir = game.rng.next() < 0.65 ? -game.windDir : game.windDir;
         world.windTarget = game.windDir * game.rng.range(effWindMax * 0.65, effWindMax);
         game.windTimer = game.rng.range(2.6, 4.4);
@@ -562,24 +630,37 @@ function stepGameTick(game, dt = PHYS_DT) {
     world.windTarget = 0;
   }
 
+  // Gentle balloon float sway while falling
+  for (let i = 0; i < world.blocks.length; i++) {
+    const b = world.blocks[i];
+    if (b.falling && b.specialId === 'balloon') {
+      const flutter = Math.sin(world.tick * 0.09 + b.id) * 14;
+      for (let k = 0; k < b.n; k++) b.vx[k] += flutter * dt;
+    }
+  }
+
   // Step physics
   stepPhysics(world, dt);
 
   // Process physics events
   for (let i = 0; i < world.events.length; i++) {
     const ev = world.events[i];
-    if (ev.type === 'bounce') {
+    if (ev.type === 'skid') {
+      spawnParticles(game, ev.x, ev.y, '#e3fbff', 3, 75, true);
+    } else if (ev.type === 'bounce') {
       const b = ev.block;
       const col = theme.colors[b.colorIdx % theme.colors.length].base;
-      spawnParticles(game, ev.x, ev.y + 4, col, 8, 160);
-      spawnRing(game, ev.x, ev.y + 6, '#adff8f', 64);
+      spawnParticles(game, ev.x, ev.y + 4, col, 10, 175, true);
+      spawnRing(game, ev.x, ev.y + 6, '#c8ff55', 70);
       if (typeof AUDIO !== 'undefined') AUDIO.play('boing');
     } else if (ev.type === 'land') {
       const b = ev.block;
-      const col = theme.colors[b.colorIdx % theme.colors.length].base;
+      const col = getBlockPalette(theme, b.colorIdx, b.specialId).base;
       const isHeavy = b.specialId === 'heavy';
-      spawnParticles(game, ev.x, ev.y + 4, col, isHeavy ? 16 : 10, isHeavy ? 200 : 150);
-      game.cam.shake = Math.min(10, game.cam.shake + Math.min(isHeavy ? 6.5 : 4, ev.speed / 160));
+      // Juicy horizontal jelly splash crown on every landing!
+      spawnParticles(game, ev.x, ev.y + 3, col, isHeavy ? 18 : 11, isHeavy ? 220 : 165, true);
+      game.cam.shake = Math.min(11, game.cam.shake + Math.min(isHeavy ? 7.5 : 4.2, ev.speed / 150));
+      if (isHeavy) game.hitstop = Math.max(game.hitstop, 0.024);
       if (typeof AUDIO !== 'undefined') AUDIO.play(isHeavy ? 'thud' : 'squelch', clamp(0.85 + (ev.speed / 800) * 0.3, 0.8, 1.25));
 
       const tol = Math.max(12, Math.min(25, ev.supportW * PERFECT_TOL_RATIO));
@@ -590,19 +671,25 @@ function stepGameTick(game, dt = PHYS_DT) {
         if (game.perfectStreak > game.bestStreak) game.bestStreak = game.perfectStreak;
         const coinBonus = 5 + Math.min(10, game.perfectStreak * 2);
         game.coinsEarned += coinBonus;
-        spawnRing(game, b.cx, b.cy, '#ffe866', 92);
-        spawnParticles(game, b.cx, b.cy, '#fff49c', 16, 220);
-        spawnPopup(game, b.cx, b.maxY + 18, `★+${coinBonus}`, '#ffe866', 1.15);
+        dr.happyTimer = 0.65;
+        game.hitstop = Math.max(game.hitstop, 0.022);
+        spawnRing(game, b.cx, b.minY + 12, '#ffe866', 96);
+        spawnRing(game, b.cx, b.minY + 12, '#ffffff', 64);
+        spawnStars(game, b.cx, b.cy, 12);
+        spawnPopup(game, b.cx, b.maxY + 20, game.perfectStreak >= 2 ? `★×${game.perfectStreak} +${coinBonus}` : `★ +${coinBonus}`, '#ffe866', 1.18);
         if (typeof AUDIO !== 'undefined') AUDIO.play('perfect', game.perfectStreak);
 
-        // 3 perfects in a row -> Gel Lock!
         if (game.perfectStreak > 0 && game.perfectStreak % 3 === 0) {
           game.gelLocks++;
           world.gelLockTimer = 5.8;
           world.gelLockDrops = 2;
           world.trunk.omega *= 0.2;
-          spawnRing(game, b.cx, b.cy, '#6ef7ff', 148);
-          spawnPopup(game, b.cx, b.maxY + 44, '✦ LOCK!', '#7cf8ff', 1.3);
+          game.gelLockWave = 1.0;
+          game.hitstop = 0.036;
+          dr.happyTimer = 1.1;
+          spawnRing(game, b.cx, b.cy, '#6ef7ff', 158);
+          spawnStars(game, b.cx, b.cy, 22);
+          spawnPopup(game, b.cx, b.maxY + 48, '✦ GEL LOCK!', '#7cf8ff', 1.35);
           if (typeof AUDIO !== 'undefined') AUDIO.play('gellock');
         }
       } else {
@@ -611,13 +698,14 @@ function stepGameTick(game, dt = PHYS_DT) {
     } else if (ev.type === 'bond') {
       game.bondsFormed++;
       game.coinsEarned += 2;
-      spawnParticles(game, ev.x, ev.y, '#ffffff', 7, 100);
+      spawnParticles(game, ev.x, ev.y, ev.sticky ? '#ffe066' : '#ffffff', 8, 105);
       if (typeof AUDIO !== 'undefined') AUDIO.play('bond');
     } else if (ev.type === 'fell') {
       if (game.state === 'run') {
         game.perfectStreak = 0;
         if (!ev.wasSettled) {
           game.hearts = Math.max(0, game.hearts - 1);
+          game.heartFlash = 1.0;
           game.cam.shake = 10;
           if (typeof AUDIO !== 'undefined') AUDIO.play('hurt');
           if (game.hearts <= 0) {
@@ -644,20 +732,36 @@ function stepGameTick(game, dt = PHYS_DT) {
   if (settledTop.y > game.peakHeightPx) {
     game.peakHeightPx = settledTop.y;
     game.peakHeightM = +(settledTop.y / PX_PER_METER).toFixed(1);
+
+    // Live celebration when passing personal Best flag mid-run!
+    const prevBest = game.mode === 'endless' ? (game.save.bestEndlessM || 0)
+      : game.mode === 'daily' ? (game.save.dailyBest[game.dailyKey] || 0) : 0;
+    if (!game.passedBestLive && prevBest >= 5 && game.peakHeightM > prevBest) {
+      game.passedBestLive = true;
+      dr.happyTimer = 1.2;
+      spawnStars(game, 0, settledTop.y + 30, 26);
+      spawnPopup(game, 0, settledTop.y + 52, '🏆 NEW BEST!', '#ffe866', 1.38);
+      if (typeof AUDIO !== 'undefined') AUDIO.play('milestone');
+    }
+    // Live milestone cheer every 15m (15m, 30m, 45m, 60m...)
+    if (game.peakHeightM >= game.nextMilestoneM) {
+      spawnStars(game, 0, settledTop.y + 20, 16);
+      spawnPopup(game, 0, settledTop.y + 38, `✨ ${game.nextMilestoneM}m!`, '#9efaff', 1.2);
+      if (typeof AUDIO !== 'undefined') AUDIO.play('milestone');
+      game.nextMilestoneM += 15;
+    }
   }
 
-  // Check Challenge WIN condition (settled height reaches targetHeight!)
+  // Check Challenge WIN condition
   if (game.state === 'run' && game.mode === 'challenge' && game.challenge && game.peakHeightM >= game.challenge.targetHeight) {
     game.won = true;
     game.collapseTimer = 0;
     setGameState(game, 'win_anim');
-    spawnParticles(game, 0, displayTopY + 30, '#ffe866', 32, 280);
-    spawnParticles(game, 0, displayTopY + 30, '#ff5c93', 24, 260);
-    spawnParticles(game, 0, displayTopY + 30, '#6ef7ff', 24, 260);
+    spawnStars(game, 0, displayTopY + 30, 38);
     if (typeof AUDIO !== 'undefined') AUDIO.play('win');
   }
 
-  // Check Challenge out-of-blocks condition (after final block settles)
+  // Check Challenge out-of-blocks condition
   if (game.state === 'run' && game.maxBlocks > 0 && game.blocksDropped >= game.maxBlocks) {
     const anyFalling = world.blocks.some(b => b.falling || (!b.settled && b.age < 1.6));
     if (!anyFalling && game.peakHeightM < (game.challenge ? game.challenge.targetHeight : 999)) {
@@ -665,7 +769,7 @@ function stepGameTick(game, dt = PHYS_DT) {
     }
   }
 
-  // Active-stack topple check (once >= 4 blocks have settled)
+  // Active-stack topple check
   if (game.state === 'run' && game.peakSettledCount >= 4 && game.peakHeightPx > 140 && settledTop.y < game.peakHeightPx * 0.65) {
     beginCollapse(game, 'topple');
   }
@@ -673,7 +777,12 @@ function stepGameTick(game, dt = PHYS_DT) {
   // Update dropper
   if (game.state === 'run') {
     if (dr.cooldown > 0) dr.cooldown = Math.max(0, dr.cooldown - dt);
+    if (dr.happyTimer > 0) dr.happyTimer = Math.max(0, dr.happyTimer - dt);
     game.hintPulse += dt * 4.5;
+
+    // Spring-damper recoil hop on dropper
+    dr.recoilVy += (-140 * dr.recoilY - 14 * dr.recoilVy) * dt;
+    dr.recoilY += dr.recoilVy * dt;
 
     if (!dr.holding && dr.cooldown <= 0 && (game.maxBlocks === 0 || game.blocksDropped < game.maxBlocks)) {
       const waitBlk = getBlockById(world, dr.waitingBlockId);
@@ -683,6 +792,8 @@ function stepGameTick(game, dt = PHYS_DT) {
         dr.waitingBlockId = -1;
       }
     }
+
+    dr.lookY = lerp(dr.lookY, dr.holding ? 0 : 1, Math.min(1, dt * 8));
 
     const hM = game.peakHeightM;
     const spdMult = game.challenge ? game.challenge.speedMult : 1.0;
@@ -698,9 +809,12 @@ function stepGameTick(game, dt = PHYS_DT) {
     const desiredDropY = Math.max(DROP_CLEARANCE, displayTopY + DROP_CLEARANCE);
     dr.y += (desiredDropY - dr.y) * Math.min(1, dt * 6.0);
 
-    // Expressive worry when tower leans strongly!
-    const leanRatio = clamp(Math.abs(world.trunk.angle) / 0.28, 0, 1);
+    // Expressive worry + subtle tension wobble cue when tower leans hard
+    const leanRatio = clamp(Math.abs(world.trunk.angle) / 0.25, 0, 1);
     dr.worry = lerp(dr.worry, leanRatio, dt * 6);
+    if (leanRatio > 0.55 && Math.abs(world.trunk.omega) > 0.22 && (world.tick % 90 === 0)) {
+      if (typeof AUDIO !== 'undefined') AUDIO.play('wobble');
+    }
 
     dr.blinkTimer -= dt;
     if (dr.blinkTimer <= 0) {
@@ -720,7 +834,6 @@ function stepGameTick(game, dt = PHYS_DT) {
     game.cam.targetZoom = clamp(470 / spanY, 0.10, 0.92);
 
     if (game.collapseTimer >= (game.state === 'win_anim' ? 1.35 : 1.50)) {
-      // Offer rewarded Continue (+1 Heart) once per run ONLY on failure when portal ads are active
       const canRevive = game.state === 'collapse' && !game.adRevived && game.lastSafeSnap &&
         game.failReason !== 'blocks' && typeof portalAds === 'function' && portalAds();
       if (canRevive) {
@@ -758,7 +871,7 @@ function stepGameTick(game, dt = PHYS_DT) {
     const p = game.particles[i];
     p.life -= dt;
     if (p.life <= 0) { game.particles.splice(i, 1); continue; }
-    p.vy -= 540 * dt;
+    p.vy -= (p.star ? 380 : 540) * dt;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
   }
@@ -781,21 +894,28 @@ function beginCollapse(game, reason) {
   if (game.state === 'collapse' || game.state === 'results' || game.state === 'revive' || game.state === 'win_anim') return;
   game.failReason = reason;
   game.collapseTimer = 0;
-  game.cam.shake = 15;
+  game.cam.shake = 16;
+  game.dropper.worry = 1.0;
   setGameState(game, 'collapse');
   if (typeof AUDIO !== 'undefined') AUDIO.play('splat');
 
+  const theme = getActiveTheme(game);
   if (reason === 'topple') {
     const dir = Math.sign(game.world.trunk.angle) || 1;
+    // Unfreeze top 7 trunk blocks so tall collapses buckle dramatically instead of tipping rigidly!
+    shatterTrunkForCollapse(game.world, dir);
     if (game.world.trunk.blocks.length > 0 && !game.world.trunk.collapsed) {
       game.world.trunk.collapsed = true;
       game.world.trunk.collapseDir = dir;
     }
     for (const b of game.world.blocks) {
-      const hScale = clamp(b.cy / 240, 0.25, 1.6);
+      const hScale = clamp(b.cy / 240, 0.3, 1.8);
       for (let i = 0; i < b.n; i++) {
-        b.vx[i] += dir * 105 * hScale;
+        b.vx[i] += dir * 120 * hScale;
+        b.vy[i] += 35;
       }
+      const c = theme.colors[b.colorIdx % theme.colors.length].base;
+      spawnParticles(game, b.cx, b.cy, c, 5, 210);
     }
   }
 }

@@ -310,9 +310,9 @@ function resolveVertexVsFacingEdges(
   const rdx = (ax + dAx - aOx) - (t0 * (bx[i0] + dB0x - bOx[i0]) + t1 * (bx[i1] + dB1x - bOx[i1]));
   const rdy = (ay + dAy - aOy) - (t0 * (by[i0] + dB0y - bOy[i0]) + t1 * (by[i1] + dB1y - bOy[i1]));
   const slide = rdx * bestEx + rdy * bestEy;
-  const maxF = mu * bestPen * 1.15;
+  const maxF = mu * bestPen * 2.2;
   const fMag = clamp(slide, -maxF, maxF);
-  const fCorr = (fMag * 0.8) / denom;
+  const fCorr = (fMag * 0.92) / denom;
 
   out.dAx = dAx - bestEx * fCorr * wA;
   out.dAy = dAy - bestEy * fCorr * wA;
@@ -742,10 +742,10 @@ function stepPhysics(world, dt = PHYS_DT) {
     const cBase = 2 * zeta * effInertia * omega0 * Math.sqrt(lockMult);
 
     // Eccentric off-center stacking bends the tower toward the heavy side
-    const leanSens = Math.max(68, 128 - totalCount * 0.75);
-    const leanTorque = -kBase * (eccX / leanSens) * 0.92;
-    const windTorque = -world.windForce * kBase * 0.00055 * swayMult;
-    const platAccelKick = -world.platformVx * effInertia * 0.00035;
+    const leanSens = Math.max(72, 132 - totalCount * 0.72);
+    const leanTorque = -kBase * (eccX / leanSens) * 0.88;
+    const windTorque = -world.windForce * kBase * 0.00028 * swayMult;
+    const platAccelKick = -world.platformVx * effInertia * 0.00016;
 
     if (!tr.collapsed) {
       const torque = -kBase * tr.angle - cBase * tr.omega + leanTorque + windTorque + platAccelKick;
@@ -790,7 +790,7 @@ function stepPhysics(world, dt = PHYS_DT) {
     if (b.squashFlash > 0) b.squashFlash = Math.max(0, b.squashFlash - dt * 3.2);
 
     const gAcc = GRAVITY * b.gravScale;
-    const windAcc = (b.falling ? world.windForce * 0.55 : world.windForce * 0.42) * b.swayBoost * b.invMass;
+    const windAcc = (b.falling ? world.windForce * 0.50 : world.windForce * 0.14) * b.swayBoost * b.invMass;
     const n = b.n, px = b.px, py = b.py, ox = b.ox, oy = b.oy, vx = b.vx, vy = b.vy;
     for (let i = 0; i < n; i++) {
       ox[i] = px[i];
@@ -1007,16 +1007,23 @@ function stepPhysics(world, dt = PHYS_DT) {
       // Bouncy special springs upward slightly on first 1-2 impacts
       if (b.bouncesLeft > 0 && impactSpeed > 130) {
         b.bouncesLeft--;
-        const kick = Math.min(300, impactSpeed * b.bounce);
-        for (let i = 0; i < n; i++) vy[i] = Math.max(vy[i], kick);
+        const kick = Math.min(255, impactSpeed * b.bounce);
+        for (let i = 0; i < n; i++) {
+          vx[i] = lerp(vx[i], world.platformVx, 0.38);
+          vy[i] = Math.max(vy[i], kick);
+        }
         vcy = Math.max(vcy, kick);
         b.falling = true;
+        // Subtle downward squash kick into supporting block below
+        applySupportRipple(world, b, impactSpeed * 0.45);
         world.events.push({ type: 'bounce', block: b, x: b.cx, y: b.minY, speed: impactSpeed });
       } else {
         // Absorb impact energy cleanly into juicy jelly squash rather than launching back up
         for (let i = 0; i < n; i++) {
           if (vy[i] > 20) vy[i] *= 0.25;
         }
+        // Transmit a juicy jelly ripple down into the top 2-3 blocks below!
+        applySupportRipple(world, b, impactSpeed * (b.specialId === 'heavy' ? 1.45 : 0.85));
         world.events.push({
           type: 'land',
           block: b,
@@ -1027,6 +1034,11 @@ function stepPhysics(world, dt = PHYS_DT) {
           supportW: b.supportW
         });
       }
+    }
+
+    // Slippery ice-skid visual spark event when sliding laterally on a tilted block
+    if (b.specialId === 'slippery' && b.supported && !b.falling && Math.abs(vcx - world.platformVx) > 28 && (world.tick % 6 === 0)) {
+      world.events.push({ type: 'skid', x: b.cx, y: b.minY + 2, vx: vcx });
     }
 
     // Recompute rigid linear & angular velocity for selective deformation damping
@@ -1049,13 +1061,14 @@ function stepPhysics(world, dt = PHYS_DT) {
     const dampLin = b.supported ? Math.exp(-2.2 * dt) : 0.9995;
     const dampAng = b.supported ? Math.exp(-5.5 * dt) : 0.999;
 
+    const baseVx = b.supported ? world.platformVx : 0;
     for (let i = 0; i < n; i++) {
       const rx = px[i] - b.cx, ry = py[i] - b.cy;
       const vrx = vcx - omega * ry;
       const vry = vcy + omega * rx;
       const dvx = (vx[i] - vrx) * dampDeform;
       const dvy = (vy[i] - vry) * dampDeform;
-      const vrxD = vcx * dampLin - (omega * dampAng) * ry;
+      const vrxD = baseVx + (vcx - baseVx) * dampLin - (omega * dampAng) * ry;
       const vryD = vcy * dampLin + (omega * dampAng) * rx;
       vx[i] = vrxD + dvx;
       vy[i] = vryD + dvy;
@@ -1189,4 +1202,81 @@ function restoreWorldSnapshot(world, snap) {
   }));
   world.bonds = snap.bonds.map(bd => ({ ...bd }));
   updateTrunkWorldVerts(world);
+}
+
+// Send a palpable downward squash + outward horizontal jelly bulge down the top 2-3 blocks below a landing
+function applySupportRipple(world, landedBlock, strength) {
+  const pulse = clamp(strength / 520, 0.2, 1.35);
+  for (let i = 0; i < world.blocks.length; i++) {
+    const o = world.blocks[i];
+    if (o.id === landedBlock.id || o.falling) continue;
+    const dy = landedBlock.cy - o.cy;
+    if (dy <= 10 || dy > 210) continue;
+    const falloff = (1 - dy / 220) * pulse;
+    const n = o.n;
+    o.squashFlash = Math.max(o.squashFlash, falloff * 0.75);
+    for (let k = 0; k < n; k++) {
+      const rx = o.px[k] - o.cx;
+      const ry = o.py[k] - o.cy;
+      // Vertical compression + outward horizontal jelly jiggle!
+      o.vy[k] -= (ry > 0 ? 58 : 20) * falloff;
+      o.vx[k] += (rx >= 0 ? 1 : -1) * 42 * falloff;
+    }
+  }
+}
+
+// Break the upper portion of the frozen trunk into live tumbling soft blocks on collapse
+// so tall towers buckle, bend, and splat comically instead of tipping like one stiff stick!
+function shatterTrunkForCollapse(world, dir) {
+  const tr = world.trunk;
+  const popCount = Math.min(7, tr.blocks.length);
+  for (let p = 0; p < popCount; p++) {
+    const tb = tr.blocks.pop();
+    if (!tb) break;
+    const shape = SHAPES[tb.shapeId] || SHAPES.cube;
+    const mat = SPECIALS[tb.specialId] || SPECIALS.normal;
+    const rest = rotateRing(shape.ring, tb.rotSteps || 0);
+    const n = tb.n;
+    const px = new Float64Array(tb.wx);
+    const py = new Float64Array(tb.wy);
+    const ox = new Float64Array(tb.wx);
+    const oy = new Float64Array(tb.wy);
+    const vx = new Float64Array(n);
+    const vy = new Float64Array(n);
+    const edgeLen = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      edgeLen[i] = Math.hypot(rest[j * 2] - rest[i * 2], rest[j * 2 + 1] - rest[i * 2 + 1]);
+      const scatter = (popCount - p) * 26;
+      vx[i] = dir * (95 + scatter) + ((i % 2 ? 1 : -1) * 18);
+      vy[i] = 40 + (popCount - p) * 14;
+    }
+    const blk = {
+      id: tb.id,
+      shapeId: tb.shapeId,
+      specialId: tb.specialId,
+      colorIdx: tb.colorIdx,
+      rotSteps: tb.rotSteps || 0,
+      n, rest, edgeLen,
+      areaRest: Math.abs(polyArea(rest, n)),
+      px, py, ox, oy, vx, vy,
+      cx: tb.cx, cy: tb.cy,
+      angle: tr.angle, cos: tr.cos, sin: tr.sin,
+      minX: tb.minX, maxX: tb.maxX, minY: tb.minY, maxY: tb.maxY,
+      restW: Math.max(40, tb.maxX - tb.minX),
+      restH: Math.max(36, tb.maxY - tb.minY),
+      mass: mat.mass, invMass: 1 / mat.mass,
+      stiff: mat.stiff, areaStiff: mat.areaStiff, edgeStiff: mat.edgeStiff,
+      deformDamp: mat.deformDamp, friction: mat.friction, bounce: 0.25,
+      gravScale: mat.gravScale, swayBoost: mat.swayBoost,
+      falling: false, landed: true, settled: false, settleTimer: 0, age: 5,
+      supported: false, supportId: -1, supportX: 0, supportW: 100,
+      bouncesLeft: 0, perfectAwarded: true, gelLocked: false,
+      squashPeak: 0, squashFlash: 0.6, bondedIds: []
+    };
+    world.blocks.push(blk);
+  }
+  // Drop bonds referencing shattered blocks so they fly free dramatically
+  world.bonds.length = 0;
+  recomputeTrunkMassProps(world);
 }

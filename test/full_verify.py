@@ -71,17 +71,35 @@ with sync_playwright() as p:
     page.screenshot(path=os.path.join(SHOTS, 'desktop_challenges.png'))
     page.click('#btnChalBack')
 
-    # Verify Shop & Unlocks + Live Preview screenshot
+    # Verify Shop live try-on preview for locked items, purchases, SVG skin cards & persistence
     page.evaluate('() => { __WT.game.save.coins = 500; writeSave(__WT.game.save); syncScreens(__WT.game); }')
     page.click('#btnShop')
     page.wait_for_timeout(150)
+    # Click locked Gummy theme -> first click previews it live without buying!
+    page.click('#shopGrid .shop-card[data-id="gummy"]')
+    prev_chk = page.evaluate('() => ({ previewTheme: __WT.game.preview.theme, savedTheme: __WT.game.save.theme, coins: __WT.game.save.coins })')
+    check(prev_chk['previewTheme'] == 'gummy' and prev_chk['savedTheme'] == 'jelly' and prev_chk['coins'] == 500, f'Locked Shop item activates live try-on preview: {prev_chk}')
+
+    # Two clicks buys & equips Pudding (40c), Chef (35c), Sunset (55c)
+    page.click('#shopGrid .shop-card[data-id="pudding"]')
     page.click('#shopGrid .shop-card[data-id="pudding"]')
     page.click('#tab-skin')
+    page.wait_for_timeout(120)
     page.click('#shopGrid .shop-card[data-id="chef"]')
+    page.click('#shopGrid .shop-card[data-id="chef"]')
+    page.wait_for_timeout(120)
+    page.screenshot(path=os.path.join(SHOTS, 'desktop_shop_skins.png'))
     page.click('#tab-world')
+    page.click('#shopGrid .shop-card[data-id="sunset"]')
     page.click('#shopGrid .shop-card[data-id="sunset"]')
     page.wait_for_timeout(150)
     page.screenshot(path=os.path.join(SHOTS, 'desktop_shop.png'))
+
+    # Preview locked Candy Cosmos then hit Back -> preview must clear!
+    page.click('#shopGrid .shop-card[data-id="candy"]')
+    page.click('#btnShopBack')
+    prev_cleared = page.evaluate('() => !__WT.game.preview.theme && !__WT.game.preview.skin && !__WT.game.preview.world')
+    check(prev_cleared, 'Leaving Shop clears temporary locked-item previews')
 
     shop_state = page.evaluate('() => ({ coins: __WT.game.save.coins, theme: __WT.game.save.theme, skin: __WT.game.save.skin, world: __WT.game.save.world })')
     check(shop_state == {'coins': 370, 'theme': 'pudding', 'skin': 'chef', 'world': 'sunset'}, f'Shop purchases & equips correctly: {shop_state}')
@@ -95,14 +113,13 @@ with sync_playwright() as p:
     # Reset back to classic fruit jelly + aqua blob for clean gameplay screenshots
     page.evaluate('() => { __WT.game.save.theme = "jelly"; __WT.game.save.skin = "aqua"; __WT.game.save.world = "classic"; __WT.game.save.runsPlayed = 0; writeSave(__WT.game.save); syncScreens(__WT.game); }')
 
-    # Play an active mid-run stack (with specials & wind & clouds!) and capture gameplay screenshot
+    # Play an active mid-run stack (Kitchen -> Clouds with specials & wind!) and capture gameplay + Clouds screenshots
     gp = page.evaluate("""() => {
       __WT.setManual(true);
       __WT.start({ mode: 'endless', seed: 2026 });
-      // Drop 13 well-timed blocks so we climb into Clouds with gel bridges & specials!
       const specials = ['normal','normal','sticky','normal','heavy','normal','bouncy','normal','slippery','normal','balloon','normal','normal'];
       const shapes = ['bar','cube','cube','bar','cube','dome','bar','cube','bar','dome','cube','round','cube'];
-      for (let i = 0; i < 13 && __WT.game.state === 'run'; i++) {
+      for (let i = 0; i < 6 && __WT.game.state === 'run'; i++) {
         const top = getTowerTop(__WT.game.world, true);
         const tx = top.block ? top.block.cx : 0;
         const dr = __WT.game.dropper;
@@ -118,7 +135,6 @@ with sync_playwright() as p:
         __WT.drop();
         __WT.step(145);
       }
-      // Show light wind sprinkles in screenshot
       __WT.game.world.windTarget = 120;
       __WT.game.world.windForce = 105;
       __WT.step(20);
@@ -126,7 +142,34 @@ with sync_playwright() as p:
       return __WT.snapshot();
     }""")
     page.screenshot(path=os.path.join(SHOTS, 'desktop_gameplay.png'))
-    check(gp['blocksStacked'] >= 10 and gp['state'] == 'run', f'Gameplay stack with all 4 shapes & 5 specials stable: {gp}')
+    # Continue climbing into Clouds altitude (~26m) to verify Clouds layer & hot-air balloons
+    clouds_gp = page.evaluate("""() => {
+      const specials = ['bouncy','normal','slippery','normal','balloon','normal','sticky','normal','heavy','normal','normal','normal'];
+      const shapes = ['bar','cube','bar','dome','cube','round','cube','bar','cube','dome','cube','bar'];
+      for (let i = 0; i < 12 && __WT.game.state === 'run'; i++) {
+        const top = getTowerTop(__WT.game.world, true);
+        const tx = top.block ? top.block.cx : 0;
+        const dr = __WT.game.dropper;
+        if (dr.holding) {
+          dr.holding.shape = shapes[i];
+          dr.holding.special = specials[i];
+          dr.holding.rotSteps = 0;
+          dr.holding.colorIdx = i % 4;
+        }
+        dr.x = tx;
+        dr.vx = 0;
+        dr.cooldown = 0;
+        __WT.drop();
+        __WT.step(145);
+      }
+      __WT.game.world.windTarget = 115;
+      __WT.game.world.windForce = 105;
+      __WT.step(20);
+      __WT.render();
+      return __WT.snapshot();
+    }""")
+    page.screenshot(path=os.path.join(SHOTS, 'desktop_clouds.png'))
+    check(clouds_gp['blocksStacked'] >= 15 and clouds_gp['state'] == 'run', f'Gameplay stack with all 4 shapes & 5 specials stable through Clouds: {clouds_gp}')
 
     # Verify Space transition + 55+ block benchmark on FULL glossy renderer!
     perf = page.evaluate("""() => {
@@ -168,15 +211,20 @@ with sync_playwright() as p:
     page.screenshot(path=os.path.join(SHOTS, 'desktop_space_tall.png'))
     check(perf['snap']['blocksStacked'] >= 55 and perf['avgMs'] < 12.0, f"55+ block glossy benchmark: stacked={perf['snap']['blocksStacked']} h={perf['snap']['heightM']}m avg={perf['avgMs']}ms p95={perf['p95Ms']}ms max={perf['maxMs']}ms")
 
-    # Trigger collapse & capture Results screen with full tower pulled back!
+    # Trigger collapse & verify buckling trunk shatter + Results screen with full tower pulled back!
     res_snap = page.evaluate("""() => {
+      const preTrunk = __WT.game.world.trunk.blocks.length;
+      const preSoft = __WT.game.world.blocks.length;
       beginCollapse(__WT.game, 'topple');
+      const postTrunk = __WT.game.world.trunk.blocks.length;
+      const postSoft = __WT.game.world.blocks.length;
       __WT.step(210);
       __WT.render();
-      return __WT.snapshot();
+      return { snap: __WT.snapshot(), shattered: (preTrunk - postTrunk), postSoft, preSoft };
     }""")
     page.screenshot(path=os.path.join(SHOTS, 'desktop_results.png'))
-    check(res_snap['state'] == 'results' and res_snap['coinsEarned'] > 0, f'Collapse transitions cleanly to Results with coins: {res_snap}')
+    check(res_snap['shattered'] >= 5 and res_snap['postSoft'] > res_snap['preSoft'], f"Tall collapse buckles top trunk blocks into live tumbling soft bodies (shattered={res_snap['shattered']})")
+    check(res_snap['snap']['state'] == 'results' and res_snap['snap']['coinsEarned'] > 0, f"Collapse transitions cleanly to Results with coins: {res_snap['snap']}")
 
     # ================================================================
     # 2. DETERMINISM, 50-RUN FULL-GAME NOISY BOT, DAILY & CHALLENGES

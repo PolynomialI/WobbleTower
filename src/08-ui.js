@@ -85,7 +85,7 @@ function syncScreens(game) {
 function updateHudLive(game) {
   if (game.state !== 'run' && game.state !== 'collapse' && game.state !== 'win_anim') return;
 
-  // Hearts
+  // Hearts + damage shake flash
   const heartsEl = $('hudHearts');
   if (heartsEl) {
     let html = '';
@@ -96,6 +96,7 @@ function updateHudLive(game) {
       heartsEl.innerHTML = html;
       heartsEl._last = html;
     }
+    heartsEl.classList.toggle('hurt', game.heartFlash > 0.15);
   }
 
   // Height & target / best
@@ -177,6 +178,23 @@ function renderChallengesGrid(game) {
   }
 }
 
+function makeSkinSvg(skin) {
+  const fill = skin.hat === 'rainbow' ? 'url(#prismG)' : skin.body;
+  let hatSvg = '';
+  if (skin.hat === 'chef') {
+    hatSvg = '<circle cx="24" cy="14" r="6" fill="#fff"/><circle cx="32" cy="11" r="7" fill="#fff"/><circle cx="40" cy="14" r="6" fill="#fff"/><rect x="21" y="16" width="22" height="6" rx="2" fill="#fff" stroke="#cfe0f5" stroke-width="1.4"/>';
+  } else if (skin.hat === 'crown') {
+    hatSvg = '<polygon points="22,22 20,10 27,16 32,7 37,16 44,10 42,22" fill="#ffc824" stroke="#b86c00" stroke-width="1.6" stroke-linejoin="round"/>';
+  } else if (skin.hat === 'cat') {
+    hatSvg = `<polygon points="18,24 14,10 26,18" fill="${skin.body}" stroke="#fff" stroke-width="2"/><polygon points="46,24 50,10 38,18" fill="${skin.body}" stroke="#fff" stroke-width="2"/>`;
+  } else if (skin.hat === 'astro') {
+    hatSvg = '<circle cx="32" cy="36" r="22" fill="rgba(215,245,255,0.22)" stroke="#c8f2ff" stroke-width="2.4"/><line x1="32" y1="14" x2="32" y2="7" stroke="#ffe066" stroke-width="2.2"/><circle cx="32" cy="6" r="3" fill="#ff5e8a"/>';
+  } else if (skin.hat === 'rainbow') {
+    hatSvg = '<defs><linearGradient id="prismG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff5c93"/><stop offset="50%" stop-color="#ffd43b"/><stop offset="100%" stop-color="#3ba8ff"/></linearGradient></defs>';
+  }
+  return `<svg class="skin-svg" viewBox="0 0 64 56" xmlns="http://www.w3.org/2000/svg">${hatSvg}<ellipse cx="32" cy="36" rx="18" ry="14" fill="${fill}" stroke="#fff" stroke-width="2.5"/><ellipse cx="25" cy="29" rx="5.5" ry="2.5" transform="rotate(-18 25 29)" fill="rgba(255,255,255,0.65)"/><circle cx="26" cy="36" r="3.1" fill="#14325c"/><circle cx="38" cy="36" r="3.1" fill="#14325c"/><circle cx="25" cy="35" r="1.1" fill="#fff"/><circle cx="37" cy="35" r="1.1" fill="#fff"/><path d="M29 41 Q32 44 35 41" fill="none" stroke="#14325c" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+}
+
 function renderShopScreen(game) {
   if ($('shopCoins')) $('shopCoins').textContent = String(game.save.coins);
   for (const tab of ['theme', 'skin', 'world']) {
@@ -200,21 +218,18 @@ function renderShopScreen(game) {
   for (const item of list) {
     const isOwned = unlocked.includes(item.id);
     const isEq = equipped === item.id;
+    const isPrev = !isOwned && game.preview[UI.shopTab] === item.id;
     const canBuy = !isOwned && game.save.coins >= item.price;
 
     const card = document.createElement('button');
-    card.className = 'shop-card' + (isEq ? ' equipped' : '') + (!isOwned && !canBuy ? ' unaffordable' : '');
+    card.className = 'shop-card' + (isEq ? ' equipped' : '') + (isPrev ? ' previewing' : '') + (!isOwned && !canBuy ? ' unaffordable' : '');
     card.dataset.id = item.id;
 
-    // Swatch preview
     let swatchHtml = '';
     if (UI.shopTab === 'theme') {
-      swatchHtml = `<span class="swatch-row">${item.colors.map(c => `<i style="background:${c.base}"></i>`).join('')}</span>`;
+      swatchHtml = `<span class="swatch-row">${item.colors.map(c => `<i style="background:linear-gradient(180deg,${c.hi},${c.base} 50%,${c.deep})"></i>`).join('')}</span>`;
     } else if (UI.shopTab === 'skin') {
-      const bg = item.hat === 'rainbow'
-        ? 'linear-gradient(135deg,#ff5c93,#ffd43b,#38e08e,#3ba8ff)'
-        : `radial-gradient(circle at 35% 30%, ${item.hi}, ${item.body} 65%, ${item.deep})`;
-      swatchHtml = `<span class="skin-dot" style="background:${bg}"></span>`;
+      swatchHtml = makeSkinSvg(item);
     } else {
       swatchHtml = `<span class="world-bar" style="background:linear-gradient(180deg,${item.spaceTop} 0%,${item.cloudTop} 50%,${item.kitchenBot} 100%)"></span>`;
     }
@@ -223,18 +238,30 @@ function renderShopScreen(game) {
       ? `<span class="shop-tag eq">✓ On</span>`
       : isOwned
         ? `<span class="shop-tag own">Use</span>`
-        : `<span class="shop-tag price"><i class="coin sm"></i>${item.price}</span>`;
+        : isPrev && canBuy
+          ? `<span class="shop-tag eq">Buy <i class="coin sm"></i>${item.price}</span>`
+          : isPrev
+            ? `<span class="shop-tag own">Preview</span>`
+            : `<span class="shop-tag price"><i class="coin sm"></i>${item.price}</span>`;
 
     card.innerHTML = `${swatchHtml}<span class="shop-nm">${item.name}</span>${actionHtml}`;
     card.onclick = () => {
       AUDIO.unlock();
+      if (!isOwned && !isPrev) {
+        // First click on any locked cosmetic shows a LIVE try-on preview on the tower!
+        game.preview[UI.shopTab] = item.id;
+        AUDIO.play('click');
+        renderShopScreen(game);
+        return;
+      }
       const res = buyOrEquipCosmetic(game.save, UI.shopTab, item.id);
       if (res.ok) {
+        game.preview[UI.shopTab] = null;
         AUDIO.play(res.action === 'purchased' ? 'buy' : 'click');
         renderShopScreen(game);
         if ($('homeCoins')) $('homeCoins').textContent = String(game.save.coins);
       } else {
-        AUDIO.play('hurt');
+        AUDIO.play('click');
       }
     };
     grid.appendChild(card);
@@ -344,7 +371,12 @@ function bindUi(game) {
       UI.shopTab = tab; renderShopScreen(game);
     };
   }
-  $('btnShopBack').onclick = () => { AUDIO.play('click'); UI.subScreen = null; syncScreens(game); };
+  $('btnShopBack').onclick = () => {
+    AUDIO.play('click');
+    game.preview.theme = null; game.preview.skin = null; game.preview.world = null;
+    UI.subScreen = null;
+    syncScreens(game);
+  };
 
   // Settings controls
   $('btnSetSfx').onclick = () => {
